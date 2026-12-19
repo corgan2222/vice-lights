@@ -306,7 +306,7 @@ function draw() {
   const placeOf = (id) => (PLACES.find(([k]) => c.roles[k].includes(id)) || [""])[0];
   const names = Object.fromEntries(S.lights.map((l) => [l.id, l.name]));
   for (const [k] of PLACES) $("#place-" + k).textContent = c.roles[k].map((id) => names[id] || id).join(", ") || t("empty");
-  const all = $("#all-lights").checked, list = S.lights.filter((l) => all || l.color || placeOf(l.id));
+  const all = $("#all-lights").checked, list = S.lights.filter((l) => all || l.color || placeOf(l.id)).sort((a, b) => !placeOf(a.id) - !placeOf(b.id));  // the chosen ones first
   if (!list.some((l) => l.id === document.activeElement?.dataset?.light))
     $("#lights").innerHTML = list.length ? list.map((l) => `<div class="row"><div class="grow"><b>${esc(l.name)}</b><small>${esc([l.area, l.id, l.color ? "" : t("no colour"), l.group ? t("group") : ""].filter(Boolean).join(" · "))}</small></div>
         <button data-blink="${esc(l.id)}">${t("Show")}</button>
