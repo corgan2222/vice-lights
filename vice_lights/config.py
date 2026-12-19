@@ -15,6 +15,7 @@ DEFAULTS = {
     "ha": {"url": "", "client_id": "", "refresh_token": "", "token": ""},
     "lights": [],                   # the Home Assistant lights the user chose; no other is ever touched or listed
     "roles": {role: [] for role in ROLES},      # those lights by their place in the room
+    "positions": [],                # [light, x, y] where the user put it in the picture of the room, 0.0 to 1.0
     "devices": {
         "icue": True,
         "openrgb": True,
@@ -52,6 +53,9 @@ DEFAULTS = {
         "sound_room": True,         # ... on the lights of the room
         "sound_radio": True,        # ... while the radio plays in a vehicle
         "sound_indoors": True,      # ... indoors, where music with a steady bass plays (a club)
+        "ambilight": False,         # the lights show what is on the screen
+        "ambilight_pc": True,       # ... on the PC's lights and the controller
+        "ambilight_room": True,     # ... on the lights of the room
     },
 }
 
@@ -108,6 +112,9 @@ class Config:
             data["lights"] = sorted({e for e in data["lights"] if isinstance(e, str) and e.startswith("light.")})
             for role in ROLES:
                 data["roles"][role] = [e for e in data["roles"][role] if e in data["lights"]]
+            data["positions"] = [[p[0], max(0.0, min(1.0, float(p[1]))), max(0.0, min(1.0, float(p[2])))]
+                                 for p in data["positions"] if isinstance(p, list) and len(p) == 3 and p[0] in data["lights"]
+                                 and all(isinstance(v, (int, float)) for v in p[1:])]
             self.data = data
             self.folder.mkdir(parents=True, exist_ok=True)
             temporary = self.path.with_suffix(".tmp")

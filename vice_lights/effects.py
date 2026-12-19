@@ -152,6 +152,42 @@ def pc_sound(levels, leds, g, t):
     return out
 
 
+def vivid(cells):
+    """(colour at full strength, brightness 0.0 to 1.0) of a part of the screen."""
+    n = len(cells) or 1
+    r, g, b = (sum(c[i] for c in cells) / n for i in range(3))
+    top, grey = max(r, g, b), (r + g + b) / 3
+    if top < 8:
+        return (20, 20, 40), 0.0
+    strong = [max(0.0, grey + (c - grey) * 1.5) for c in (r, g, b)]  # a screen's average is paler than it looks
+    scale = 255 / max(strong)
+    return tuple(min(255, round(c * scale)) for c in strong), top / 255
+
+
+def screen_looks(grid):
+    """The room as an ambilight: each place shows the edge of the screen it sits at."""
+    rows, columns = len(grid), len(grid[0])
+    edge_rows, edge_columns = max(1, rows // 3), max(1, columns // 3)
+    parts = {"sky": [c for row in grid[:edge_rows] for c in row], "floor": [c for row in grid[-edge_rows:] for c in row],
+             "left": [c for row in grid for c in row[:edge_columns]], "right": [c for row in grid for c in row[-edge_columns:]]}
+    looks = {}
+    for place, cells in parts.items():
+        color, strength = vivid(cells)
+        looks[place] = Look(color, 12 + 43 * round(5 * strength), 0.4)  # in steps: a still picture sends nothing
+    return looks
+
+
+def pc_screen(grid, leds):
+    """The lower half of the screen across the PC's lights, left to right."""
+    columns = len(grid[0])
+    lower = grid[len(grid) // 2:]
+    shades = []
+    for x in range(columns):
+        color, strength = vivid([row[x] for row in lower])
+        shades.append(mix((0, 0, 0), color, strength))
+    return [(*shades[min(columns - 1, int(led.x * columns))], 255) for led in leds]
+
+
 class Director:
     """A look for each place in the room: sky (ceiling), left, right, floor. A place that is missing from the
     answer is not ours right now and gets its own light back."""
@@ -160,13 +196,18 @@ class Director:
         self.bolt_at = -math.inf
         self.next_bolt = 0.0
 
-    def look(self, alerts, g, t, fx, levels=None):
+    def look(self, alerts, g, t, fx, levels=None, screen=None):
         if alerts.dead:  # WASTED: the room goes out, only the ceiling is left and sinks away
             faded = t - alerts.dead_at > 2.5
             dark = Look(RED, 1, 1.0)
             return {"sky": Look((150, 0, 0), 20 if faded else 160, 2.5 if faded else 0.2),
                     "left": dark, "right": dark, "floor": dark}
-        looks = self.sound(levels, g, t, fx) if fx["sound_room"] and sound_on(g, fx, levels, t) else self.surroundings(g, t, fx)
+        if fx["sound_room"] and sound_on(g, fx, levels, t):
+            looks = self.sound(levels, g, t, fx)
+        elif screen and fx["ambilight"] and fx["ambilight_room"]:
+            looks = screen_looks(screen)
+        else:
+            looks = self.surroundings(g, t, fx)
         if fx["fire"] and g.fire == 1:
             flicker = Look(mix((255, 60, 0), (255, 150, 20), 0.5 + 0.5 * math.sin(int(t / 0.6) * 2.4)), 220, 0.5, "fire")
             looks.update({"sky": Look((255, 70, 0), 200, 0.4), "floor": Look((255, 30, 0), 200, 0.4),

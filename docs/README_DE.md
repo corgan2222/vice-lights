@@ -62,6 +62,9 @@ Lichter an und setzt sie fort.
 - Der Sound-Modus hört mit, was dein Computer abspielt, und nur, solange im Fahrzeug das Radio läuft oder du
   drinnen bist. Jeder Moment wird zu ein paar Zahlen für die Lichter und dann verworfen; nichts wird aufgenommen.
   Der Equalizer hat einen Schalter für den PC und einen für den Raum.
+- Das Ambilight liest grobe Farben von den Rändern deines Hauptbildschirms, etwa fünfmal je Sekunde, und nur,
+  solange es eingeschaltet ist und das Spiel läuft. Nichts wird behalten. Es braucht Windows und ein Spiel,
+  das im Fenster oder randlos läuft.
 - Ein PS5-Controller zeigt den Bass auf seiner Lichtleiste und die Musik auf seinen fünf kleinen Lichtern.
   Passiert nichts, leuchtet er blau. Unter Linux musst du auf den Controller schreiben dürfen; die
   udev-Regeln von Steam sorgen dafür.

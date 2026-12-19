@@ -33,6 +33,8 @@ class Server(ThreadingHTTPServer):
                 last = error
         else:
             raise last
+        if engine.account.signed_in():  # the names of the chosen lights, without holding up the start
+            threading.Thread(target=self.load_lights, daemon=True).start()
         self.port = self.server_address[1]
         self.origin = f"http://127.0.0.1:{self.port}"
         if self.config["port"] != self.port and not port:
@@ -99,6 +101,8 @@ class Server(ThreadingHTTPServer):
             threading.Thread(target=engine.room.blink, args=(body["light"],), daemon=True).start()
         elif name == "tour":
             engine.start_tour() if body.get("on", True) else engine.stop_tour()
+        elif name == "try":
+            engine.try_out(body.get("kind"))
         elif name == "autostart":
             app.set_autostart(bool(body.get("on")))
         elif name == "quit":

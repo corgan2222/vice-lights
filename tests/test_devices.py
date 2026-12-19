@@ -116,6 +116,22 @@ class OpenRGBTest(unittest.TestCase):
         pad.close()                                               # back to its own blue, player 1
         self.assertEqual((sent[-1][45:48], sent[-1][44] & 0x1F, pad.pad), (bytes(pad.REST), 0b00100, None))
 
+    def test_every_device_gets_one_colour_for_the_page(self):
+        class Two:
+            leds = [None] * 4
+
+            def describe(self):
+                return [{"name": "a", "leds": 3}, {"name": "b", "leds": 1}]
+
+        class Unplugged(Two):  # a controller that is not there keeps its lights in the row
+            def describe(self):
+                return []
+
+        rig = devices.Rig.__new__(devices.Rig)
+        rig.backends = [Unplugged(), Two()]
+        red, clear = (200, 0, 0, 255), CLEAR
+        self.assertEqual(rig.swatches([red] * 4 + [red, clear, red, clear]), [[200, 0, 0], None])
+
     def test_report_names_what_cannot_be_reached(self):
         class Fake:
             backends, problems = [type("B", (), {"name": "iCUE"})()], {"OpenRGB": "no server"}
