@@ -1,0 +1,107 @@
+"""The settings file. One JSON file in the user's own settings folder; nothing else is stored anywhere."""
+import copy
+import json
+import os
+import sys
+import threading
+from pathlib import Path
+
+ROLES = ("sky", "left", "right", "floor")
+
+DEFAULTS = {
+    "language": "auto",
+    "port": 0,                      # the port of the settings page; 0 until one was found
+    "game_folders": [],             # folders with VISE the user added by hand
+    "ha": {"url": "", "client_id": "", "refresh_token": "", "token": ""},
+    "roles": {role: [] for role in ROLES},      # Home Assistant lights by their place in the room
+    "devices": {
+        "icue": True,
+        "openrgb": True,
+        "openrgb_host": "127.0.0.1",
+        "openrgb_port": 6742,
+        "skip": [],                 # devices to leave alone, by a part of their name
+        "ambient": False,           # PC lights show the room's colours too, not only the alerts
+    },
+    "effects": {
+        "enabled": True,
+        "calm": False,              # no flashes: for people who are sensitive to flashing light
+        "room_brightness": 100,     # percent
+        "police": True,
+        "police_seconds": 0.5,      # seconds between red and blue in the room; never under 0.4
+        "low_health": True,
+        "low_health_percent": 30,
+        "hit": True,
+        "escaped": True,
+        "dead": True,
+        "cash": True,
+        "sky": True,                # time of day on the ceiling
+        "neon": True,               # pink and cyan at night
+        "radio": True,              # every station has its own colours
+        "speed": True,              # the floor is the speedometer
+        "top_speed": 200,           # km/h at which the speedometer is red
+        "water": True,
+        "focus": True,
+        "fire": True,
+        "rain": True,
+        "lightning": True,
+        "interior": True,
+    },
+}
+
+
+def home():
+    """The folder of the settings file. VICE_LIGHTS_HOME moves it, for tests and portable copies."""
+    chosen = os.environ.get("VICE_LIGHTS_HOME")
+    if chosen:
+        return Path(chosen)
+    if sys.platform == "win32":
+        return Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming") / "ViceLights"
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "vice-lights"
+
+
+def merged(base, changes):
+    """`base` with `changes` laid over it. Keys that `base` does not know are dropped, except in open lists."""
+    out = copy.deepcopy(base)
+    for key, value in (changes or {}).items():
+        if key not in base:
+            continue
+        if isinstance(base[key], dict) and isinstance(value, dict):
+            out[key] = merged(base[key], value)
+        elif isinstance(value, type(base[key])) or (isinstance(base[key], float) and isinstance(value, int)):
+            out[key] = value
+    return out
+
+
+class Config:
+    """The settings, shared by the lights and the settings page. Reads are plain dictionary reads."""
+
+    def __init__(self, folder=None):
+        self.folder = Path(folder) if folder else home()
+        self.path = self.folder / "config.json"
+        self.lock = threading.Lock()
+        try:
+            saved = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            saved = {}
+        self.data = merged(DEFAULTS, saved)
+
+    def __getitem__(self, key):
+        return self.data[key]
+
+    def update(self, changes):
+        with self.lock:
+            data = merged(self.data, changes)
+            fx = data["effects"]
+            fx["police_seconds"] = max(0.4, min(2.0, float(fx["police_seconds"])))  # seizure risk below 0.4
+            fx["room_brightness"] = max(10, min(100, int(fx["room_brightness"])))
+            fx["low_health_percent"] = max(5, min(90, int(fx["low_health_percent"])))
+            fx["top_speed"] = max(60, min(400, int(fx["top_speed"])))
+            for role in ROLES:
+                data["roles"][role] = [e for e in data["roles"][role] if isinstance(e, str) and e.startswith("light.")]
+            self.data = data
+            self.folder.mkdir(parents=True, exist_ok=True)
+            temporary = self.path.with_suffix(".tmp")
+            temporary.write_text(json.dumps(data, indent=2), encoding="utf-8")
+            if sys.platform != "win32":
+                temporary.chmod(0o600)  # it holds the Home Assistant sign-in
+            os.replace(temporary, self.path)
