@@ -6,7 +6,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import audio, devices, effects, game, ha
+from . import audio, devices, effects, game, ha, screen
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -19,11 +19,14 @@ class Engine(threading.Thread):
         self.room = ha.Room(self.account, config, config.folder / "room-active")
         self.alerts, self.director = effects.Alerts(), effects.Director()
         self.listener = audio.Listener()
+        self.watcher = screen.Watcher()
+        self.trial = None  # ("sound" or "screen", until when): tried from the settings page, without the game
         self.lock = threading.Lock()
         self.rig, self.usb, self.scanning = None, None, False
         self.pc_lights = pc_lights
         self.runners, self.reader = [], game.Reader([])
         self.tour_from = None
+        self.swatches = []
         self.alive_at = -math.inf
         self.status = {"alive": False, "effect": "waiting", "title": "", "paused": False, "game": None}
         self.stopping = threading.Event()
@@ -63,8 +66,17 @@ class Engine(threading.Thread):
         return report
 
     def start_tour(self):
+        self.trial = None
         self.alerts, self.director = effects.Alerts(), effects.Director()
         self.tour_from = time.monotonic()
+
+    def try_out(self, kind):
+        """A minute of the equalizer or the ambilight with what this PC plays and shows right now."""
+        self.tour_from = None
+        self.alerts, self.director = effects.Alerts(), effects.Director()
+        self.trial = (kind, time.monotonic() + 60) if kind in ("sound", "screen") else None
+        if not self.trial:
+            self.alive_at = -math.inf
 
     def stop_tour(self):
         self.tour_from = None
@@ -77,9 +89,18 @@ class Engine(threading.Thread):
         title = ""
         played = effects.tour_state(now - self.tour_from) if self.tour_from is not None else None
         music = False
+        if self.trial and (now > self.trial[1] or played):
+            self.try_out(None)
+        trial = self.trial[0] if self.trial else None
         if played:
             title, state, music = played
             alive = True
+        elif trial == "sound":  # as if the radio played in a car at night
+            fx = {**fx, "enabled": True, "sound": True, "sound_pc": True, "sound_room": True, "sound_radio": True}
+            state, alive = effects.NOON._replace(hour=23, vehicle=1, radio=305), True
+        elif trial == "screen":
+            fx = {**fx, "enabled": True, "sound": False, "ambilight": True, "ambilight_pc": True, "ambilight_room": True}
+            state, alive = effects.NOON, True
         else:
             if self.tour_from is not None:
                 self.stop_tour()
@@ -97,7 +118,10 @@ class Engine(threading.Thread):
         dancing = alive and on and effects.sound_on(state, fx, levels, now)
         if dancing and name == "normal":
             name = "music"
-        looks = self.director.look(self.alerts, state, now, fx, levels) if alive and on else {}
+        watch = alive and on and not played and fx["ambilight"] and not dancing
+        self.watcher.wanted.set() if watch else self.watcher.wanted.clear()
+        seen = self.watcher.grid if watch else None
+        looks = self.director.look(self.alerts, state, now, fx, levels, seen) if alive and on else {}
         if alive and on:
             self.room.want = looks
         elif not on or now - self.alive_at > ha.HOLD_SECONDS:
@@ -107,6 +131,7 @@ class Engine(threading.Thread):
             if rig and rig.leds:
                 if alive and on:
                     base = (effects.pc_sound(levels, rig.leds, state, now) if dancing and fx["sound_pc"] else
+                            effects.pc_screen(seen, rig.leds) if seen and fx["ambilight_pc"] else
                             effects.pc_base(looks, rig.leds) if self.config["devices"]["ambient"] else None)
                     colors = self.alerts.pc(now, rig.leds, fx, base)
                 else:
@@ -114,15 +139,21 @@ class Engine(threading.Thread):
                 if colors != self.shown:
                     rig.show(colors)
                     self.shown = colors
+                    self.swatches = rig.swatches(colors)
         self.status = {"alive": alive, "effect": name if on else "off", "title": title, "paused": bool(state.paused),
                        "game": state._asdict() if alive else None, "room": self.room.status,
-                       "sound": self.listener.problem}
+                       "sound": self.listener.problem, "screen": self.watcher.problem, "trial": trial,
+                       # what the lights show right now, for the pictures on the settings page
+                       "looks": {place: [*look.color, round(look.level)] for place, look in looks.items()},
+                       "pc": self.swatches if alive and on else [],
+                       "bands": [round(b, 2) for b in levels.bands] if dancing else None}
         return alive
 
     def run(self):
         self.shown = None
         self.room.start()
         self.listener.start()
+        self.watcher.start()
         self.scan()
         looked = plugged = time.monotonic()
         while not self.stopping.is_set():
@@ -142,6 +173,7 @@ class Engine(threading.Thread):
         self.stopping.set()
         self.join(3)
         self.listener.close()
+        self.watcher.close()
         self.room.close()
         with self.lock:
             if self.rig:

@@ -394,6 +394,18 @@ class Rig:
         if len(leds) != len(self.leds):
             self.leds = leds  # a device came or went
 
+    def swatches(self, colors):
+        """One colour [r, g, b] for each device of `describe`, or None where its own lighting shows."""
+        out, start = [], 0
+        for backend in self.backends:
+            at = start
+            for device in backend.describe():
+                part = [c for c in colors[at:at + device["leds"]] if c[3]]
+                at += device["leds"]
+                out.append([round(sum(c[i] * c[3] / 255 for c in part) / len(part)) for i in range(3)] if part else None)
+            start += len(backend.leds)
+        return out
+
     def refresh(self):
         """Whether a device that comes and goes by itself was found just now."""
         return any([backend.refresh() for backend in self.backends if hasattr(backend, "refresh")])

@@ -237,6 +237,22 @@ class AppTest(unittest.TestCase):
         self.assertLessEqual(len(sent) / (time.monotonic() - start), 9.5)
         self.assertGreaterEqual(min(sent.count("light.ceiling"), sent.count("light.go_left")), 3, sent)
 
+    def test_lights_keep_their_spot_in_the_picture_of_the_room(self):
+        self.sign_in()
+        _, state = self.ask("/api/config", {"lights": ["light.ceiling"], "roles": {"sky": ["light.ceiling"]},
+                                            "positions": [["light.ceiling", 0.5, 7], ["light.other", 0.1, 0.1], ["light.ceiling"]]})
+        self.assertEqual(state["config"]["positions"], [["light.ceiling", 0.5, 1.0]])
+
+    def test_ambilight_can_be_tried_without_the_game(self):
+        red, blue = (250, 10, 10), (10, 10, 250)
+        self.engine.watcher.grab = lambda: [[red] * 8 + [blue] * 8 for _ in range(9)]  # red left, blue right
+        self.ask("/api/try", {"kind": "screen"})
+        left = lambda: self.engine.status.get("looks", {}).get("left") or [0, 0, 255]
+        self.assertTrue(self.wait_for(lambda: self.engine.status["trial"] == "screen" and left()[0] > 200 and left()[2] < 60))
+        self.assertGreater(self.engine.status["looks"]["right"][2], 200)
+        self.ask("/api/try", {"kind": ""})
+        self.assertTrue(self.wait_for(lambda: not self.engine.status["alive"]))
+
     def test_start_with_the_computer(self):
         _, state = self.ask("/api/autostart", {"on": True})
         self.assertTrue(state["autostart"])

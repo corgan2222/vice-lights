@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0
+
+- Ambilight: the lights show the colours at the edges of your main screen. Off by default, with one switch
+  for the PC and one for the room. Windows only for now.
+- The settings page shows live what every place in the room and every PC device is doing, with an icon in
+  the light's colour. During the tour each scene says what it does.
+- A picture of the room, seen from your chair: drag each light to where it is.
+- "Try it now" plays a minute of the equalizer or the ambilight without the game.
+
 ## 0.3.0
 
 - A PS5 controller's light bar and its five small lights join the PC's lights, on USB and Bluetooth.
