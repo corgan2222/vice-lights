@@ -5,8 +5,6 @@ ceiling, a heartbeat when you are nearly dead.
 
 **[Deutsche Anleitung](docs/README_DE.md)**
 
-> **Photosensitivity warning:** this mod flashes red and blue light. If flashing light affects you, switch on
-> **No flashes** on the settings page before you play: it turns every flash into a slow fade.
 
 ## What it does
 
@@ -22,6 +20,7 @@ ceiling, a heartbeat when you are nearly dead.
 | Night | | Neon: pink on the left, cyan on the right |
 | Driving | | Radio station colours, the floor is the speedometer |
 | Swimming, diving, fire, focus | | Their own looks |
+| Music: the radio in a vehicle, a club | A graphic equalizer across each device | Bass on the floor, the stereo sides on the lamps, treble on the ceiling |
 
 Every effect has its own switch. With "Show the room's colours too", the PC's lights follow the room
 instead of only reacting to police, health and hits.
@@ -47,8 +46,8 @@ PC lights and room lights are each optional. The mod only reads from the game.
 That puts the game script into every runner it finds and opens the settings page in your browser. There you:
 
 - see which lights of your PC were found and which can be controlled,
-- sign in to Home Assistant (on Home Assistant's own page; the mod never sees your password) and give each
-  light its place in the room: ceiling, left, right, floor,
+- sign in to Home Assistant (on Home Assistant's own page; the mod never sees your password), tick the lights
+  the mod may use and give each its place in the room: ceiling, left, right, floor,
 - switch effects on and off, and try everything with the **Tour**, without the game.
 
 Later, start `Vice Lights.cmd` before you play, or switch on **Start with the computer**: the mod then
@@ -58,6 +57,9 @@ waits for the game and needs next to nothing meanwhile. In the game, **F4** paus
 
 - Before the mod touches a room light, Home Assistant remembers how it was. The lights go back when you
   stop playing, quit the mod or switch it off, and after a crash at the next start.
+- **No flashes** turns every flash into a slow fade, for people who are sensitive to flashing light.
+- Sound mode listens to what your computer plays, only while the radio is on in a vehicle or you are indoors.
+  Each moment of sound becomes a few numbers for the lights and is dropped; nothing is recorded.
 - A room light you switch off while you play stays off until the next game.
 - The settings page runs on your computer only (`127.0.0.1`). Settings are in one file:
   `%APPDATA%\ViceLights\config.json` on Windows, `~/.config/vice-lights/config.json` on Linux. It holds the

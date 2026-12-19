@@ -147,7 +147,7 @@ class AppTest(unittest.TestCase):
 
     def test_settings_are_kept_within_safe_limits(self):
         code, state = self.ask("/api/config", {"effects": {"police_seconds": 0.05, "calm": True, "unknown": 1},
-                                               "port": 1, "ha": {"token": "x"}, "roles": {"sky": ["switch.fan", "light.a"]}})
+                                               "port": 1, "ha": {"token": "x"}, "lights": ["light.a"], "roles": {"sky": ["switch.fan", "light.a"]}})
         self.assertEqual(code, 200)
         fx = state["config"]["effects"]
         self.assertEqual((fx["police_seconds"], fx["calm"], "unknown" in fx), (0.4, True, False))
@@ -173,9 +173,14 @@ class AppTest(unittest.TestCase):
         self.assertEqual(self.ha.client_ids, [self.server.origin + "/"])
         _, state = self.ask("/api/state")
         self.assertTrue(state["config"]["ha"]["signed_in"])
-        self.assertEqual([(l["id"], l["area"], l["color"]) for l in state["lights"]],
+        _, picker = self.ask("/api/lights", {})
+        self.assertEqual(state["lights"], [])  # nothing is listed before the user chose
+        self.assertEqual([(l["id"], l["area"], l["color"]) for l in picker["all_lights"]],
                          [("light.ceiling", "Office", True), ("light.go_left", "Office", True), ("light.white", "", False)])
-        self.ask("/api/config", {"roles": {"sky": ["light.ceiling"], "left": ["light.go_left"]}})
+        self.ask("/api/config", {"lights": ["light.ceiling", "light.go_left"]})
+        _, state = self.ask("/api/config", {"roles": {"sky": ["light.ceiling"], "left": ["light.go_left"], "floor": ["light.white"]}})
+        self.assertEqual(state["config"]["roles"]["floor"], [])  # a light that was not chosen gets no place
+        self.assertEqual([l["id"] for l in state["lights"]], ["light.ceiling", "light.go_left"])
         self.ask("/api/tour", {})
         self.assertTrue(self.wait_for(lambda: sum(c[0] == "scene/create" for c in self.ha.calls) == 2))
         self.assertTrue(self.wait_for(lambda: sum(c[0] == "light/turn_on" for c in self.ha.calls) >= 2))
@@ -219,6 +224,18 @@ class AppTest(unittest.TestCase):
         self.assertTrue(self.wait_for(lambda: self.engine.status["effect"] == "police x3"))
         (data / "vice-lights.json").write_text(json.dumps({"state": (record % 3).replace("|0|3|", "|1|3|", 1)}))
         self.assertTrue(self.wait_for(lambda: self.engine.status["paused"] and self.engine.status["effect"] == "off"))
+
+    def test_music_reaches_every_place_and_never_floods_the_bridge(self):
+        self.sign_in()
+        self.ask("/api/config", {"lights": ["light.ceiling", "light.go_left"]})
+        self.ask("/api/config", {"roles": {"left": ["light.ceiling"], "right": ["light.go_left"]}})
+        self.engine.tour_from = time.monotonic() - 22  # straight into the tour's sound scene
+        self.assertTrue(self.wait_for(lambda: self.engine.status["effect"] == "music"))
+        start, since = time.monotonic(), len(self.ha.calls)
+        time.sleep(3)
+        sent = [c[1]["entity_id"][0] for c in self.ha.calls[since:] if c[0] == "light/turn_on"]
+        self.assertLessEqual(len(sent) / (time.monotonic() - start), 9.5)
+        self.assertGreaterEqual(min(sent.count("light.ceiling"), sent.count("light.go_left")), 3, sent)
 
     def test_start_with_the_computer(self):
         _, state = self.ask("/api/autostart", {"on": True})

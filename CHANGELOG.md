@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- Sound mode: while the radio plays in a vehicle or music with a steady bass plays indoors, the lights become
+  a graphic equalizer. On by default, with its own switches.
+- After signing in to Home Assistant you tick the lights the mod may use; no other light is listed or touched.
+- A second package for Windows brings Python with it.
+- The pause key is F4.
+- The settings page no longer opens with a notice about flashing light; "No flashes" is under Effects.
+
 ## 0.1.0
 
 First version as Vice Lights.

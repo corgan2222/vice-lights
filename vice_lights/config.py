@@ -13,7 +13,8 @@ DEFAULTS = {
     "port": 0,                      # the port of the settings page; 0 until one was found
     "game_folders": [],             # folders with VISE the user added by hand
     "ha": {"url": "", "client_id": "", "refresh_token": "", "token": ""},
-    "roles": {role: [] for role in ROLES},      # Home Assistant lights by their place in the room
+    "lights": [],                   # the Home Assistant lights the user chose; no other is ever touched or listed
+    "roles": {role: [] for role in ROLES},      # those lights by their place in the room
     "devices": {
         "icue": True,
         "openrgb": True,
@@ -45,6 +46,9 @@ DEFAULTS = {
         "rain": True,
         "lightning": True,
         "interior": True,
+        "sound": True,              # music turns the lights into an equalizer
+        "sound_radio": True,        # ... while the radio plays in a vehicle
+        "sound_indoors": True,      # ... indoors, where music with a steady bass plays (a club)
     },
 }
 
@@ -84,6 +88,8 @@ class Config:
         except (OSError, ValueError):
             saved = {}
         self.data = merged(DEFAULTS, saved)
+        if not self.data["lights"]:  # settings from before lights were chosen: the placed ones are the chosen ones
+            self.data["lights"] = sorted({light for role in ROLES for light in self.data["roles"][role]})
 
     def __getitem__(self, key):
         return self.data[key]
@@ -96,8 +102,9 @@ class Config:
             fx["room_brightness"] = max(10, min(100, int(fx["room_brightness"])))
             fx["low_health_percent"] = max(5, min(90, int(fx["low_health_percent"])))
             fx["top_speed"] = max(60, min(400, int(fx["top_speed"])))
+            data["lights"] = sorted({e for e in data["lights"] if isinstance(e, str) and e.startswith("light.")})
             for role in ROLES:
-                data["roles"][role] = [e for e in data["roles"][role] if isinstance(e, str) and e.startswith("light.")]
+                data["roles"][role] = [e for e in data["roles"][role] if e in data["lights"]]
             self.data = data
             self.folder.mkdir(parents=True, exist_ok=True)
             temporary = self.path.with_suffix(".tmp")

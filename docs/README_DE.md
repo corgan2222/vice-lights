@@ -3,9 +3,6 @@
 Dein Raum und dein PC leuchten zum Einzelspieler von GTA VI: Polizeilicht, der Himmel über Leonida an
 deiner Decke, ein Herzschlag, wenn du fast tot bist.
 
-> **Warnung für lichtempfindliche Menschen:** Dieser Mod lässt rotes und blaues Licht blinken. Wenn dir
-> Blinklicht nicht bekommt, schalte vor dem Spielen auf der Einstellseite **Ohne Blitze** ein. Dann wird
-> aus jedem Blitz ein langsamer Übergang.
 
 ## Was er macht
 
@@ -21,6 +18,7 @@ deiner Decke, ein Herzschlag, wenn du fast tot bist.
 | Nacht | | Neon: Pink links, Cyan rechts |
 | Fahren | | Farben des Radiosenders, der Boden ist der Tacho |
 | Schwimmen, Tauchen, Feuer, Fokus | | Eigene Stimmungen |
+| Musik: Radio im Fahrzeug, ein Club | Ein grafischer Equalizer über jedes Gerät | Bass am Boden, die Stereoseiten auf den Lampen, Höhen an der Decke |
 
 Jeder Effekt hat einen eigenen Schalter. Mit „Auch die Farben des Raums zeigen“ folgt die
 PC-Beleuchtung dem Raum, statt nur auf Polizei, Gesundheit und Treffer zu reagieren.
@@ -47,7 +45,8 @@ Das legt das Spielskript in jeden gefundenen Runner und öffnet die Einstellseit
 
 - siehst du, welche Lichter deines PCs gefunden wurden und welche steuerbar sind,
 - meldest du dich bei Home Assistant an (auf der Seite von Home Assistant selbst; der Mod sieht dein
-  Passwort nie) und gibst jedem Licht seinen Platz im Raum: Decke, links, rechts, Boden,
+  Passwort nie), kreuzt die Lichter an, die der Mod benutzen darf, und gibst jedem seinen Platz im Raum:
+  Decke, links, rechts, Boden,
 - schaltest du Effekte ein und aus und probierst alles mit dem **Rundgang** aus, ohne das Spiel.
 
 Später startest du vor dem Spielen `Vice Lights.cmd`, oder du schaltest **Mit dem Computer starten** ein.
@@ -59,6 +58,9 @@ Lichter an und setzt sie fort.
 - Bevor der Mod ein Raumlicht anfasst, merkt sich Home Assistant dessen Zustand. Die Lichter kommen
   zurück, wenn du aufhörst zu spielen, den Mod beendest oder ausschaltest, und nach einem Absturz beim
   nächsten Start.
+- **Ohne Blitze** macht aus jedem Blitz einen langsamen Übergang, für Menschen, denen Blinklicht nicht bekommt.
+- Der Sound-Modus hört mit, was dein Computer abspielt, und nur, solange im Fahrzeug das Radio läuft oder du
+  drinnen bist. Jeder Moment wird zu ein paar Zahlen für die Lichter und dann verworfen; nichts wird aufgenommen.
 - Ein Raumlicht, das du beim Spielen ausschaltest, bleibt bis zum nächsten Spiel aus.
 - Die Einstellseite läuft nur auf deinem Computer (`127.0.0.1`). Die Einstellungen stehen in einer Datei:
   `%APPDATA%\ViceLights\config.json` unter Windows, `~/.config/vice-lights/config.json` unter Linux. Darin

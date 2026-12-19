@@ -123,6 +123,35 @@ class Alerts:
         return quiet
 
 
+def sound_wanted(g, fx):
+    """Whether it is worth listening: the radio is on in a vehicle, or the player is indoors."""
+    return fx["sound"] and ((fx["sound_radio"] and g.vehicle == 1 and g.radio > 0) or (fx["sound_indoors"] and g.interior > 0))
+
+
+def sound_on(g, fx, levels, t):
+    """Whether the lights dance right now. Indoors only a steady bass counts: a shop's hum is not a club."""
+    if not levels or not sound_wanted(g, fx):
+        return False
+    if fx["sound_radio"] and g.vehicle == 1 and g.radio > 0:
+        return levels.music_for(t) > 0.3
+    return levels.music_for(t) > 3.0 and levels.thump > 0.3
+
+
+def sound_hue(g, t):
+    """The colour the equalizer starts from: the station's own, or one that wanders slowly in a club."""
+    return (g.radio % 360) / 360 if g.vehicle == 1 and g.radio > 0 else (t / 40) % 1.0
+
+
+def pc_sound(levels, leds, g, t):
+    """A graphic equalizer across each device: bass on the left, treble on the right."""
+    h = sound_hue(g, t)
+    out = []
+    for led in leds:
+        band = min(len(levels.bands) - 1, int(led.x * len(levels.bands)))
+        out.append((*mix((0, 0, 0), hue(h + band * 0.09), 0.12 + 0.88 * levels.bands[band]), 255))
+    return out
+
+
 class Director:
     """A look for each place in the room: sky (ceiling), left, right, floor. A place that is missing from the
     answer is not ours right now and gets its own light back."""
@@ -131,13 +160,13 @@ class Director:
         self.bolt_at = -math.inf
         self.next_bolt = 0.0
 
-    def look(self, alerts, g, t, fx):
+    def look(self, alerts, g, t, fx, levels=None):
         if alerts.dead:  # WASTED: the room goes out, only the ceiling is left and sinks away
             faded = t - alerts.dead_at > 2.5
             dark = Look(RED, 1, 1.0)
             return {"sky": Look((150, 0, 0), 20 if faded else 160, 2.5 if faded else 0.2),
                     "left": dark, "right": dark, "floor": dark}
-        looks = self.surroundings(g, t, fx)
+        looks = self.sound(levels, g, t, fx) if sound_on(g, fx, levels, t) else self.surroundings(g, t, fx)
         if fx["fire"] and g.fire == 1:
             flicker = Look(mix((255, 60, 0), (255, 150, 20), 0.5 + 0.5 * math.sin(int(t / 0.6) * 2.4)), 220, 0.5, "fire")
             looks.update({"sky": Look((255, 70, 0), 200, 0.4), "floor": Look((255, 30, 0), 200, 0.4),
@@ -160,6 +189,17 @@ class Director:
                 if start <= wave < start + 1.8:
                     looks[place] = Look(GREEN, 220, 0.4)
         return looks
+
+    def sound(self, levels, g, t, fx):
+        """The room as an equalizer: bass on the floor, the two stereo sides on the lamps, treble on the ceiling."""
+        h = sound_hue(g, t)
+        fade = 0.6 if fx["calm"] else 0.1
+        step = lambda level: 40 + 43 * round(5 * min(1.0, level))  # six steps: small changes send nothing
+        bass, treble = max(levels.bands[:2]), sum(levels.bands[5:]) / 3
+        return {"floor": Look(hue(h), step(bass), fade),
+                "left": Look(hue(h + 0.3), step(max(levels.left, levels.bands[3])), fade),
+                "right": Look(hue(h + 0.6), step(max(levels.right, levels.bands[4])), fade),
+                "sky": Look(hue(h + 0.45), step(treble) * 0.8, fade * 2)}
 
     def police(self, stars, t, fx):
         # 1-2 stars: the two lamps; 3-4: the ceiling joins in; 5-6: the floor as well. Slower with few stars.
@@ -240,6 +280,7 @@ TOUR = [
     (7, "Neon night", {"hour": 23}),
     (4, "Driving, radio on", {"hour": 23, "vehicle": 1, "speed": 40, "radio": 305}),
     (4, "Faster", {"hour": 23, "vehicle": 1, "speed": 120, "radio": 305}),
+    (8, "Sound mode: the lights dance to the radio", {"hour": 23, "vehicle": 1, "speed": 80, "radio": 305, "music": 1}),
     (4, "Top speed, another station", {"hour": 23, "vehicle": 1, "speed": 200, "radio": 130}),
     (5, "One star", {"hour": 23, "vehicle": 1, "speed": 150, "wanted": 1}),
     (5, "Three stars: the ceiling joins in", {"hour": 23, "wanted": 3}),
@@ -260,9 +301,11 @@ TOUR = [
 
 
 def tour_state(elapsed):
-    """(title, Game) at this moment of the tour, or None when it is over."""
+    """(title, Game, whether music plays) at this moment of the tour, or None when it is over."""
     for seconds, title, changes in TOUR:
         if elapsed < seconds:
-            return title, NOON._replace(**changes)
+            changes = dict(changes)
+            music = bool(changes.pop("music", 0))
+            return title, NOON._replace(**changes), music
         elapsed -= seconds
     return None

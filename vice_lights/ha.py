@@ -201,6 +201,7 @@ class Room(threading.Thread):
         self.account, self.config, self.marker = account, config, marker
         self.want = None            # {place: Look}; None: the room gets its own light back
         self.sent, self.held, self.away = {}, set(), set()
+        self.sent_at = {}           # place -> when it last got a look: nobody waits forever while music plays
         self.fire = {}              # light -> the name of its own fire effect, where it has one
         self.stopping = threading.Event()
         self.quiet = False
@@ -277,7 +278,8 @@ class Room(threading.Thread):
                 due.append((place, look, lights))
         if not due:
             return 0.0
-        place, look, lights = min(due, key=lambda d: d[1].seconds)  # what is quick goes first
+        # What is quick goes first; among equals the place that has waited longest.
+        place, look, lights = min(due, key=lambda d: (d[1].seconds, self.sent_at.get(d[0], 0.0)))
         if place not in self.held:
             self.take(place)
         data = self.data(look, lights)
@@ -286,6 +288,7 @@ class Room(threading.Thread):
             self.account.call("POST", "/api/services/light/turn_on", {"entity_id": lights, "effect": "off"})
         self.account.call("POST", "/api/services/light/turn_on", {"entity_id": lights, **data})
         self.sent[place] = look if "effect" in data or not look.effect else look._replace(effect=None)
+        self.sent_at[place] = now
         self.status = "on"
         return len(lights) / MAX_PER_SECOND
 

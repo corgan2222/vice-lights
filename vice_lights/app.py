@@ -6,7 +6,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import devices, effects, game, ha
+from . import audio, devices, effects, game, ha
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -18,6 +18,7 @@ class Engine(threading.Thread):
         self.account = ha.Account(config)
         self.room = ha.Room(self.account, config, config.folder / "room-active")
         self.alerts, self.director = effects.Alerts(), effects.Director()
+        self.listener = audio.Listener()
         self.lock = threading.Lock()
         self.rig, self.usb, self.scanning = None, None, False
         self.pc_lights = pc_lights
@@ -75,8 +76,9 @@ class Engine(threading.Thread):
         fx = self.config["effects"]
         title = ""
         played = effects.tour_state(now - self.tour_from) if self.tour_from is not None else None
+        music = False
         if played:
-            title, state = played
+            title, state, music = played
             alive = True
         else:
             if self.tour_from is not None:
@@ -87,7 +89,15 @@ class Engine(threading.Thread):
         if alive:
             self.alive_at = now
         name = self.alerts.update(state, now, fx) if alive else "waiting"
-        looks = self.director.look(self.alerts, state, now, fx) if alive and on else {}
+        # The sound is only listened to while it can matter: radio on in a vehicle, or indoors.
+        hear = alive and on and not played and effects.sound_wanted(state, fx)
+        self.listener.calm = fx["calm"]
+        self.listener.wanted.set() if hear else self.listener.wanted.clear()
+        levels = audio.synthetic(now) if music else self.listener.levels if hear else None
+        dancing = alive and on and effects.sound_on(state, fx, levels, now)
+        if dancing and name == "normal":
+            name = "music"
+        looks = self.director.look(self.alerts, state, now, fx, levels) if alive and on else {}
         if alive and on:
             self.room.want = looks
         elif not on or now - self.alive_at > ha.HOLD_SECONDS:
@@ -96,7 +106,8 @@ class Engine(threading.Thread):
             rig = self.rig
             if rig and rig.leds:
                 if alive and on:
-                    base = effects.pc_base(looks, rig.leds) if self.config["devices"]["ambient"] else None
+                    base = (effects.pc_sound(levels, rig.leds, state, now) if dancing else
+                            effects.pc_base(looks, rig.leds) if self.config["devices"]["ambient"] else None)
                     colors = self.alerts.pc(now, rig.leds, fx, base)
                 else:
                     colors = [effects.CLEAR] * len(rig.leds)
@@ -104,12 +115,14 @@ class Engine(threading.Thread):
                     rig.show(colors)
                     self.shown = colors
         self.status = {"alive": alive, "effect": name if on else "off", "title": title, "paused": bool(state.paused),
-                       "game": state._asdict() if alive else None, "room": self.room.status}
+                       "game": state._asdict() if alive else None, "room": self.room.status,
+                       "sound": self.listener.problem}
         return alive
 
     def run(self):
         self.shown = None
         self.room.start()
+        self.listener.start()
         self.scan()
         looked = time.monotonic()
         while not self.stopping.is_set():
@@ -123,6 +136,7 @@ class Engine(threading.Thread):
     def close(self):
         self.stopping.set()
         self.join(3)
+        self.listener.close()
         self.room.close()
         with self.lock:
             if self.rig:

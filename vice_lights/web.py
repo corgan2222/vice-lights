@@ -20,7 +20,7 @@ class Server(ThreadingHTTPServer):
     def __init__(self, engine, port=0):
         self.engine, self.config = engine, engine.config
         self.key = secrets.token_urlsafe(24)
-        self.lights, self.lights_error = [], ""
+        self.all_lights, self.lights_error = [], ""
         self.done = threading.Event()
         last = None
         for candidate in ([port] if port else [self.config["port"], *PORTS, 0]):
@@ -44,15 +44,17 @@ class Server(ThreadingHTTPServer):
         shown["ha"] = {"url": config["ha"]["url"], "signed_in": engine.account.signed_in(),
                        "by_token": bool(config["ha"]["token"])}
         return {"version": __version__, "config": shown, "runners": engine.runners, "devices": engine.devices(),
-                "status": engine.status, "lights": self.lights, "lights_error": self.lights_error,
+                "status": engine.status, "lights_error": self.lights_error,
+                # Only the chosen lights are passed on; the full list is read for the picker alone.
+                "lights": [light for light in self.all_lights if light["id"] in config["lights"]],
                 "autostart": app.autostart_file().is_file(), "tour": engine.tour_from is not None,
                 "guess": getattr(self, "guess", "")}
 
     def load_lights(self):
         try:
-            self.lights, self.lights_error = self.engine.account.lights(), ""
+            self.all_lights, self.lights_error = self.engine.account.lights(), ""
         except ha.Problem as problem:
-            self.lights, self.lights_error = [], str(problem)
+            self.all_lights, self.lights_error = [], str(problem)
 
     # every action of the page: name -> function(body) -> answer
     def act(self, name, body):
@@ -87,11 +89,12 @@ class Server(ThreadingHTTPServer):
             self.load_lights()
         elif name == "ha_sign_out":
             engine.account.sign_out()
-            self.lights = []
+            self.all_lights = []
         elif name == "lights":
             self.load_lights()
+            return {**self.state(), "all_lights": self.all_lights}
         elif name == "blink":
-            if not any(light["id"] == body["light"] for light in self.lights):
+            if not any(light["id"] == body["light"] for light in self.all_lights):
                 raise ValueError("Unknown light.")
             threading.Thread(target=engine.room.blink, args=(body["light"],), daemon=True).start()
         elif name == "tour":

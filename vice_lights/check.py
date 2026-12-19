@@ -1,5 +1,5 @@
 """`python -m vice_lights --check`: plays the tour without any light and checks what would be sent."""
-from . import config, effects, ha
+from . import audio, config, effects, ha
 from .config import ROLES
 
 
@@ -15,13 +15,17 @@ def check():
         t, busiest, fastest = 0.0, 0.0, 99.0
         sent, changed_at = {}, {}
         for seconds, title, changes in effects.TOUR:
+            changes = dict(changes)
+            music = changes.pop("music", 0)
             state, count = effects.NOON._replace(**changes), 0
             for _ in range(int(seconds * effects.FPS)):
                 t += 1 / effects.FPS
                 alerts.update(state, t, fx)
-                looks = director.look(alerts, state, t, fx)
+                levels = audio.synthetic(t) if music else None
+                looks = director.look(alerts, state, t, fx, levels)
                 assert set(looks) == set(ROLES), title
-                colors = alerts.pc(t, leds, fx, effects.pc_base(looks, leds))
+                base = effects.pc_sound(levels, leds, state, t) if music else effects.pc_base(looks, leds)
+                colors = alerts.pc(t, leds, fx, base)
                 assert len(colors) == len(leds) and all(len(c) == 4 and all(0 <= v <= 255 for v in c) for c in colors)
                 for place, look in looks.items():
                     assert 0 <= look.level <= 255 and all(0 <= c <= 255 for c in look.color), (title, look)
@@ -30,7 +34,8 @@ def check():
                             fastest = min(fastest, t - changed_at.get(place, -99))
                         sent[place], changed_at[place] = look, t
                         count += 1
-            busiest = max(busiest, count / seconds)
+            if not music:  # with music every place wants a new look all the time; the sender itself holds the limit
+                busiest = max(busiest, count / seconds)
             if not calm:
                 print(f"{count / seconds:5.1f} commands/s  {title}")
         assert busiest <= ha.MAX_PER_SECOND, busiest

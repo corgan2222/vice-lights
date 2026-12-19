@@ -75,7 +75,6 @@
       <span style="flex:1"></span>
       <label class="row" style="border:0;padding:0"><span data-t>Lights on</span><input type="checkbox" class="switch" data-fx="enabled"></label>
     </div>
-    <p class="note" id="warn" data-t>This mod flashes red and blue light. If flashing light affects you, switch on "No flashes" under Effects before you play.</p>
   </section>
 
   <section id="game">
@@ -108,11 +107,16 @@
       </details>
     </div>
     <div id="ha-in" hidden>
-      <div class="row"><span class="dot good"></span><div class="grow"><b data-t>Signed in</b><small id="ha-url"></small></div><button id="reload-lights" data-t>Reload lights</button><button id="sign-out" data-t>Sign out</button></div>
-      <p data-t>Give each light its place in the room. A place can have several lights, and a place may stay empty.</p>
+      <div class="row"><span class="dot good"></span><div class="grow"><b data-t>Signed in</b><small id="ha-url"></small></div><button id="pick" class="main" data-t>Choose lights</button><button id="sign-out" data-t>Sign out</button></div>
+      <div id="picker" hidden>
+        <p data-t>Tick the lights Vice Lights may use. It never touches or lists any other.</p>
+        <form class="inline" onsubmit="return false"><input type="text" id="pick-filter" data-p="Search by name or room"><label><input type="checkbox" id="all-lights"> <span data-t>Also list lights without colour</span></label></form>
+        <div id="pick-list"></div>
+        <div class="row"><div class="grow soft" id="pick-count"></div><button id="pick-done" class="main" data-t>Done</button></div>
+      </div>
+      <p id="place-hint" data-t>Give each light its place in the room. A place can have several lights, and a place may stay empty.</p>
       <div id="room-map"></div>
       <div id="lights"></div>
-      <label class="row"><input type="checkbox" id="all-lights"> <span data-t>Also list lights without colour</span></label>
     </div>
     <p class="note bad" id="ha-problem" hidden></p>
   </section>
@@ -125,6 +129,9 @@
     <div class="grid" id="fx-alerts"></div>
     <h3 class="soft small" data-t>The world around you</h3>
     <div class="grid" id="fx-world"></div>
+    <h3 class="soft small" data-t>Music</h3>
+    <div class="grid" id="fx-sound"></div>
+    <p class="note" id="sound-problem" hidden></p>
     <div class="row"><div class="grow"><b data-t>Low health starts below</b></div><input type="range" min="10" max="60" step="5" data-fx="low_health_percent"><span class="tag" data-show="low_health_percent" data-unit="%"></span></div>
     <div class="row"><div class="grow"><b data-t>Police lights in the room change every</b><small data-t>Never faster than 0.4 seconds.</small></div><input type="range" min="0.4" max="1.5" step="0.1" data-fx="police_seconds"><span class="tag" data-show="police_seconds" data-unit=" s"></span></div>
     <div class="row"><div class="grow"><b data-t>Speedometer is red at</b></div><input type="range" min="80" max="320" step="10" data-fx="top_speed"><span class="tag" data-show="top_speed" data-unit=" km/h"></span></div>
@@ -143,7 +150,6 @@
 const KEY = "__KEY__";
 const DE = {
   "Game": "Spiel", "PC lights": "PC-Beleuchtung", "Room": "Raum", "Effects": "Effekte", "More": "Mehr", "Lights on": "Lichter an",
-  "This mod flashes red and blue light. If flashing light affects you, switch on \"No flashes\" under Effects before you play.": "Dieser Mod lässt rotes und blaues Licht blinken. Wenn dir Blinklicht nicht bekommt, schalte vor dem Spielen unter Effekte „Ohne Blitze“ ein.",
   "The game tells the lights what happens through a small VISE script. One click puts it where it belongs.": "Über ein kleines VISE-Skript sagt das Spiel den Lichtern, was passiert. Ein Klick legt es an die richtige Stelle.",
   "My runner is not listed": "Mein Runner fehlt in der Liste", "Add": "Hinzufügen",
   "Folder with vodka.exe or larp.exe, where VISE is installed": "Ordner mit vodka.exe oder larp.exe, in dem VISE installiert ist",
@@ -202,6 +208,12 @@ const DE = {
   "Indoors": "Drinnen", "Warm light instead of the sky": "Warmes Licht statt Himmel",
   "No Home Assistant found by itself. Type its address.": "Home Assistant wurde nicht von selbst gefunden. Gib die Adresse ein.",
   "Language": "Sprache",
+  "Choose lights": "Lichter auswählen", "Done": "Fertig", "Search by name or room": "Nach Name oder Raum suchen",
+  "Tick the lights Vice Lights may use. It never touches or lists any other.": "Kreuze die Lichter an, die Vice Lights benutzen darf. Andere fasst es nie an und zeigt sie auch nicht.",
+  "{0} lights chosen": "{0} Lichter ausgewählt", "Music": "Musik",
+  "Sound mode": "Sound-Modus", "Music turns your lights into an equalizer: bass on the floor, treble on the ceiling": "Musik macht deine Lichter zum Equalizer: Bass am Boden, Höhen an der Decke",
+  "With the radio": "Beim Radio", "While the radio plays in a vehicle": "Solange im Fahrzeug das Radio läuft",
+  "In clubs": "In Clubs", "Indoors, where music with a steady bass plays": "Drinnen, wo Musik mit durchgehendem Bass läuft",
 };
 const FX = {
   "fx-alerts": [["police", "Police", "Red and blue, faster with more stars"], ["low_health", "Low health", "A red heartbeat"],
@@ -212,10 +224,12 @@ const FX = {
     ["water", "Water", "Slow waves when you swim or dive"], ["focus", "Focus", "Violet and gold while time slows down"],
     ["fire", "Fire", "Flickering when you burn"], ["rain", "Rain", "Cooler and darker in the rain"],
     ["lightning", "Lightning", "Single flashes of the ceiling in heavy rain"], ["interior", "Indoors", "Warm light instead of the sky"]],
+  "fx-sound": [["sound", "Sound mode", "Music turns your lights into an equalizer: bass on the floor, treble on the ceiling"],
+    ["sound_radio", "With the radio", "While the radio plays in a vehicle"], ["sound_indoors", "In clubs", "Indoors, where music with a steady bass plays"]],
 };
 const PLACES = [["sky", "Ceiling (sky)"], ["left", "Left of the screen"], ["right", "Right of the screen"], ["floor", "Floor or desk"]];
 const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
-let S = null, german = false, busy = false;
+let S = null, german = false, busy = false, ALL = null, picking = false, asked = false;
 
 const t = (text, ...values) => ((german && DE[text]) || text).replace(/\{(\d)\}/g, (_, i) => values[i]);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -248,8 +262,10 @@ function build() {
       save({ roles });
     } else if (x.id === "language") save({ language: x.value });
     else if (x.id === "autostart") post("autostart", { on: x.checked });
+    else if (x.dataset.pick) save({ lights: x.checked ? [...S.config.lights, x.dataset.pick] : S.config.lights.filter((l) => l !== x.dataset.pick) });
     else if (x.id === "all-lights") draw();
   });
+  $("#pick-filter").addEventListener("input", draw);
   document.addEventListener("input", (e) => { const k = e.target.dataset.fx; if (k && e.target.type === "range") show(k, e.target.value); });
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
@@ -259,7 +275,8 @@ function build() {
     else if (b.id === "scan") post("scan");
     else if (b.id === "tour") post("tour", { on: !S.tour });
     else if (b.id === "sign-out") post("ha_sign_out");
-    else if (b.id === "reload-lights") post("lights");
+    else if (b.id === "pick") pick();
+    else if (b.id === "pick-done") { picking = false; draw(); }
     else if (b.id === "ha-find") post("ha_find").then((j) => { if (j) { if (j.guess) $("#ha-form").url.value = j.guess; else toast(t("No Home Assistant found by itself. Type its address.")); } });
     else if (b.id === "quit") post("quit").then(() => (document.body.innerHTML = `<main><section><h2>Vice Lights</h2><p>${t("Puts every light back and stops.")}</p></section></main>`));
   });
@@ -269,6 +286,7 @@ function build() {
   const problem = new URLSearchParams(location.search).get("problem");
   if (problem) { toast(problem); history.replaceState(null, "", "/" + location.hash); }
 }
+async function pick() { picking = true; const j = await post("lights"); if (j) { ALL = j.all_lights; draw(); } }
 function show(k, v) { const e = document.querySelector(`[data-show="${k}"]`); if (e) e.textContent = String(v).replace(".", german ? "," : ".") + e.dataset.unit; }
 
 function draw() {
@@ -279,7 +297,6 @@ function draw() {
   for (const e of $$("[data-fx]")) { if (e === document.activeElement) continue; if (e.type === "checkbox") e.checked = fx[e.dataset.fx]; else { e.value = fx[e.dataset.fx]; show(e.dataset.fx, fx[e.dataset.fx]); } }
   for (const e of $$("[data-dev]")) e.checked = c.devices[e.dataset.dev];
   $("#autostart").checked = S.autostart;
-  $("#warn").hidden = fx.calm;
 
   const installed = S.runners.some((r) => r.installed);
   const [dot, text] = !fx.enabled ? ["", "Lights are off"] : S.tour ? ["good", "Tour:"] : st.paused && st.alive ? ["warn", "Paused in the game (F4)"]
@@ -306,12 +323,23 @@ function draw() {
   const placeOf = (id) => (PLACES.find(([k]) => c.roles[k].includes(id)) || [""])[0];
   const names = Object.fromEntries(S.lights.map((l) => [l.id, l.name]));
   for (const [k] of PLACES) $("#place-" + k).textContent = c.roles[k].map((id) => names[id] || id).join(", ") || t("empty");
-  const all = $("#all-lights").checked, list = S.lights.filter((l) => all || l.color || placeOf(l.id)).sort((a, b) => !placeOf(a.id) - !placeOf(b.id));  // the chosen ones first
+  if (c.ha.signed_in && !c.lights.length && !asked && !picking) { asked = true; pick(); }  // straight after signing in
+  $("#picker").hidden = !picking; $("#place-hint").hidden = $("#room-map").hidden = picking || !c.lights.length;
+  if (picking && ALL && document.activeElement?.dataset?.pick === undefined) {
+    const all = $("#all-lights").checked, words = $("#pick-filter").value.toLowerCase().split(/\s+/).filter(Boolean);
+    const shown = ALL.filter((l) => (all || l.color || c.lights.includes(l.id)) && words.every((w) => `${l.name} ${l.area} ${l.id}`.toLowerCase().includes(w)));
+    $("#pick-list").innerHTML = shown.map((l) => `<label class="row"><input type="checkbox" data-pick="${esc(l.id)}" ${c.lights.includes(l.id) ? "checked" : ""}>
+      <div class="grow"><b>${esc(l.name)}</b><small>${esc([l.area, l.id, l.color ? "" : t("no colour"), l.group ? t("group") : ""].filter(Boolean).join(" · "))}</small></div>
+      <button type="button" data-blink="${esc(l.id)}">${t("Show")}</button></label>`).join("") || `<p class="soft">${t("No lights found in Home Assistant.")}</p>`;
+  }
+  $("#pick-count").textContent = t("{0} lights chosen", c.lights.length);
+  const list = picking ? [] : [...S.lights].sort((a, b) => !placeOf(a.id) - !placeOf(b.id));  // the placed ones first
   if (!list.some((l) => l.id === document.activeElement?.dataset?.light))
     $("#lights").innerHTML = list.length ? list.map((l) => `<div class="row"><div class="grow"><b>${esc(l.name)}</b><small>${esc([l.area, l.id, l.color ? "" : t("no colour"), l.group ? t("group") : ""].filter(Boolean).join(" · "))}</small></div>
         <button data-blink="${esc(l.id)}">${t("Show")}</button>
         <select data-light="${esc(l.id)}" aria-label="${esc(l.name)}"><option value="">${t("Not used")}</option>${PLACES.map(([k, n]) => `<option value="${k}" ${placeOf(l.id) === k ? "selected" : ""}>${t(n)}</option>`).join("")}</select></div>`).join("")
-      : c.ha.signed_in && !S.lights_error ? `<p class="soft">${t("No lights found in Home Assistant.")}</p>` : "";
+      : "";
+  $("#sound-problem").hidden = !st.sound; $("#sound-problem").textContent = st.sound || "";
   words();
 }
 async function poll() {
