@@ -56,6 +56,7 @@ DEFAULTS = {
         "ambilight": False,         # the lights show what is on the screen
         "ambilight_pc": True,       # ... on the PC's lights and the controller
         "ambilight_room": True,     # ... on the lights of the room
+        "ambilight_screen": 0,      # which screen: 0 is the main one, the others count from left to right
     },
 }
 
@@ -109,6 +110,7 @@ class Config:
             fx["room_brightness"] = max(10, min(100, int(fx["room_brightness"])))
             fx["low_health_percent"] = max(5, min(90, int(fx["low_health_percent"])))
             fx["top_speed"] = max(60, min(400, int(fx["top_speed"])))
+            fx["ambilight_screen"] = max(0, min(15, int(fx["ambilight_screen"])))
             data["lights"] = sorted({e for e in data["lights"] if isinstance(e, str) and e.startswith("light.")})
             for role in ROLES:
                 data["roles"][role] = [e for e in data["roles"][role] if e in data["lights"]]

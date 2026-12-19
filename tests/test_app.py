@@ -245,7 +245,7 @@ class AppTest(unittest.TestCase):
 
     def test_ambilight_can_be_tried_without_the_game(self):
         red, blue = (250, 10, 10), (10, 10, 250)
-        self.engine.watcher.grab = lambda: [[red] * 8 + [blue] * 8 for _ in range(9)]  # red left, blue right
+        self.engine.watcher.grab = lambda screen: [[red] * 8 + [blue] * 8 for _ in range(9)]  # red left, blue right
         self.ask("/api/try", {"kind": "screen"})
         left = lambda: self.engine.status.get("looks", {}).get("left") or [0, 0, 255]
         self.assertTrue(self.wait_for(lambda: self.engine.status["trial"] == "screen" and left()[0] > 200 and left()[2] < 60))

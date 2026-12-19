@@ -119,6 +119,7 @@ class Engine(threading.Thread):
         if dancing and name == "normal":
             name = "music"
         watch = alive and on and not played and fx["ambilight"] and not dancing
+        self.watcher.screen = fx["ambilight_screen"]
         self.watcher.wanted.set() if watch else self.watcher.wanted.clear()
         seen = self.watcher.grid if watch else None
         looks = self.director.look(self.alerts, state, now, fx, levels, seen) if alive and on else {}

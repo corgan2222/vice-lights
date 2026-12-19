@@ -161,6 +161,7 @@
     <p class="note" id="sound-problem" hidden></p>
     <h3 class="soft small" data-t>Screen</h3>
     <div class="grid" id="fx-screen"></div>
+    <div class="row"><div class="grow"><b data-t>Which screen</b><small data-t>The screen the game runs on.</small></div><select id="which-screen" data-fx="ambilight_screen" aria-label="Which screen"></select></div>
     <div class="row"><div class="grow"><b data-t>Try the ambilight</b><small data-t>A minute with whatever your main screen shows right now, without the game.</small></div><button id="try-screen"></button></div>
     <p class="note" id="screen-problem" hidden></p>
     <div class="row"><div class="grow"><b data-t>Low health starts below</b></div><input type="range" min="10" max="60" step="5" data-fx="low_health_percent"><span class="tag" data-show="low_health_percent" data-unit="%"></span></div>
@@ -248,6 +249,9 @@ const DE = {
   "PS5 controller": "PS5-Controller", "The light bar and the five small lights of a DualSense, on USB or Bluetooth.": "Die Lichtleiste und die fünf kleinen Lichter eines DualSense, per USB oder Bluetooth.",
   "Try the equalizer": "Equalizer ausprobieren", "A minute with whatever this PC plays right now, without the game. Play some music first.": "Eine Minute mit dem, was dieser PC gerade abspielt, ohne das Spiel. Mach vorher Musik an.",
   "Screen": "Bildschirm", "Try the ambilight": "Ambilight ausprobieren", "A minute with whatever your main screen shows right now, without the game.": "Eine Minute mit dem, was dein Hauptbildschirm gerade zeigt, ohne das Spiel.",
+  "Which screen": "Welcher Bildschirm", "The screen the game runs on.": "Der Bildschirm, auf dem das Spiel läuft.",
+  "Main screen": "Hauptbildschirm", "Screen {0}": "Bildschirm {0}", "left of the main screen": "links vom Hauptbildschirm", "right of the main screen": "rechts vom Hauptbildschirm",
+  "above the main screen": "über dem Hauptbildschirm", "below the main screen": "unter dem Hauptbildschirm",
   "Try it now": "Jetzt ausprobieren", "Stop": "Stoppen", "Test:": "Test:",
   "Ambilight": "Ambilight", "The lights show the colours at the edges of your screen": "Die Lichter zeigen die Farben an den Rändern deines Bildschirms",
   "The screen's colours on the PC's lights and the controller": "Die Farben des Bildschirms auf der PC-Beleuchtung und dem Controller",
@@ -431,7 +435,7 @@ function draw() {
   german = c.language === "de" || (c.language === "auto" && navigator.language.startsWith("de"));
   $("#version").textContent = S.version;
   if (document.activeElement.id !== "language") $("#language").value = c.language;
-  for (const e of $$("[data-fx]")) { if (e === document.activeElement) continue; if (e.type === "checkbox") e.checked = fx[e.dataset.fx]; else { e.value = fx[e.dataset.fx]; show(e.dataset.fx, fx[e.dataset.fx]); } }
+  for (const e of $$("[data-fx]")) { if (e === document.activeElement || e.id === "which-screen") continue; if (e.type === "checkbox") e.checked = fx[e.dataset.fx]; else { e.value = fx[e.dataset.fx]; show(e.dataset.fx, fx[e.dataset.fx]); } }
   for (const e of $$("[data-dev]")) e.checked = c.devices[e.dataset.dev];
   $("#autostart").checked = S.autostart;
 
@@ -497,6 +501,11 @@ function draw() {
         <select data-light="${esc(l.id)}" aria-label="${esc(l.name)}"><option value="">${t("Not used")}</option>${PLACES.map(([k, n]) => `<option value="${k}" ${placeOf(l.id) === k ? "selected" : ""}>${t(n)}</option>`).join("")}</select></div>`).join("")
       : "";
   $("#sound-problem").hidden = !st.sound; $("#sound-problem").textContent = st.sound || "";
+  const which = $("#which-screen");
+  if (which !== document.activeElement) {
+    which.innerHTML = (S.screens.length ? S.screens : [[0, 0, 0, 0]]).map(([x, y, w, h], i) => `<option value="${i}">${i ? t("Screen {0}", i + 1) + ` · ${w}×${h} · ` + t(x < 0 ? "left of the main screen" : x > 0 ? "right of the main screen" : y < 0 ? "above the main screen" : "below the main screen") : t("Main screen") + (w ? ` · ${w}×${h}` : "")}</option>`).join("");
+    which.value = Math.min(fx.ambilight_screen, Math.max(0, S.screens.length - 1));
+  }
   $("#screen-problem").hidden = !st.screen; $("#screen-problem").textContent = st.screen || "";
   words();
 }

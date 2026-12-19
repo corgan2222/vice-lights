@@ -67,10 +67,11 @@ class ICue:
             positions, err = self.sdk.get_led_positions(device.device_id)
             if err != ok or not positions:
                 continue
-            left = min(p.cx for p in positions)
+            left, top = min(p.cx for p in positions), min(p.cy for p in positions)
             width = (max(p.cx for p in positions) - left) or 1
-            parts.append((device.device_id, device.model, len(leds), len(positions)))
-            leds += [Led(p.id, (p.cx - left) / width) for p in positions]
+            height = (max(p.cy for p in positions) - top) or 1
+            leds += [Led(p.id, (p.cx - left) / width, (p.cy - top) / height, (self.name, len(parts))) for p in positions]
+            parts.append((device.device_id, device.model, len(leds) - len(positions), len(positions)))
         self.parts, self.leds = parts, leds
 
     def describe(self):
@@ -145,12 +146,12 @@ class OpenRGB:
         parts, leds, before = [], [], []
         for index in range(min(count, 64)):
             self.send(index, self.DATA)
-            name, xs, colors = controller(self.receive(self.DATA))
+            name, xs, ys, colors = controller(self.receive(self.DATA))
             if not xs or any(s in name.lower() for s in self.skip):
                 continue
             self.send(index, self.CUSTOM_MODE)  # the mode in which single lights can be set
             parts.append((index, name, len(leds), len(xs)))
-            leds += [Led(i, x) for i, x in enumerate(xs)]
+            leds += [Led(i, x, y, (self.name, index)) for i, (x, y) in enumerate(zip(xs, ys))]
             before += colors
         self.parts, self.leds, self.before = parts, leds, before
 
@@ -174,7 +175,7 @@ class OpenRGB:
 
 
 def controller(data):
-    """(name, x of every light from 0.0 to 1.0, the colours they have now) from a device's description."""
+    """(name, x and y of every light from 0.0 to 1.0, the colours they have now) from a device's description."""
     at = 4  # data_size
 
     def number(fmt):
@@ -201,28 +202,29 @@ def controller(data):
         at += 9 * 4  # value, flags, speed min and max, colours min and max, speed, direction, colour mode
         colors = number("H")  # read first: number() moves `at` itself
         at += 4 * colors
-    xs = []
+    xs, ys = [], []
     for _ in range(number("H")):  # zones
         text()
         number("i")
         at += 8  # leds min and max
         count = number("I")
         size = number("H")
-        columns = {}
+        columns, rows = {}, {}
         if size:
             height, width = struct.unpack_from("<II", data, at)
             cells = struct.unpack_from(f"<{height * width}I", data, at + 8)
             for i, led in enumerate(cells):
                 if led < count:
-                    columns[led] = (i % width) / max(1, width - 1)
+                    columns[led], rows[led] = (i % width) / max(1, width - 1), (i // width) / max(1, height - 1)
             at += size
         xs += [columns.get(i, i / max(1, count - 1)) for i in range(count)]  # a keyboard's map, else along the strip
+        ys += [rows.get(i, 0.5) for i in range(count)]
     for _ in range(number("H")):  # the lights' names
         text()
         number("I")
     colors = [tuple(data[at + 4 * i:at + 4 * i + 3]) for i in range(number("H"))]
     colors += [(0, 0, 0)] * (len(xs) - len(colors))
-    return name, xs, colors[:len(xs)]
+    return name, xs, ys, colors[:len(xs)]
 
 
 class DualSense:
@@ -235,7 +237,7 @@ class DualSense:
     REST_SMALL = 0b00100
 
     def __init__(self, opener=None):
-        self.leds = [Led("bar", 0.0)] + [Led(i, i / 4) for i in range(5)]  # the bar follows the bass
+        self.leds = [Led("bar", 0.0, 0.5, self.name)] + [Led(i, i / 4, 0.5, self.name) for i in range(5)]  # the bar follows the bass
         self.opener = opener or (open_pad_windows if sys.platform == "win32" else open_pad_linux)
         self.pad, self.first, self.sequence = None, True, 0
         self.refresh()
