@@ -15,7 +15,8 @@ POLICE_MAX_HZ = 2.0     # red/blue cycles per second on the PC at 6 stars; never
 RED, BLUE, GOLD, GREEN, AMBER = (255, 0, 0), (0, 0, 255), (255, 170, 20), (0, 255, 60), (255, 110, 0)
 CLEAR = (0, 0, 0, 0)    # transparent: the device's own lighting shows through
 
-Led = namedtuple("Led", "id x")  # x is 0.0 (left edge) to 1.0 (right edge)
+# x is 0.0 (left edge) to 1.0 (right edge) and y 0.0 (top) to 1.0 (bottom) of its device, `dev`
+Led = namedtuple("Led", "id x y dev", defaults=(0.5, 0))
 # What a room light should show. `effect` names one the lamp plays by itself, where it has it.
 Look = namedtuple("Look", "color level seconds effect", defaults=(None,))
 
@@ -142,13 +143,34 @@ def sound_hue(g, t):
     return (g.radio % 360) / 360 if g.vehicle == 1 and g.radio > 0 else (t / 40) % 1.0
 
 
+_tall = (None, 0, frozenset())
+
+
+def tall(leds):
+    """The devices whose lights lie in rows above each other, like a keyboard: they can show a picture."""
+    global _tall
+    if _tall[0] is not leds or _tall[1] != len(leds):
+        rows = {}
+        for led in leds:
+            rows.setdefault(led.dev, set()).add(round(led.y, 1))
+        _tall = (leds, len(leds), frozenset(dev for dev, ys in rows.items() if len(ys) >= 4))
+    return _tall[2]
+
+
 def pc_sound(levels, leds, g, t):
-    """A graphic equalizer across each device: bass on the left, treble on the right."""
+    """A graphic equalizer on each device: bass on the left, treble on the right. A device with rows, like
+    a keyboard, shows bars that rise from its bottom edge; a strip shows each band by its brightness."""
     h = sound_hue(g, t)
+    bars = tall(leds)
     out = []
     for led in leds:
         band = min(len(levels.bands) - 1, int(led.x * len(levels.bands)))
-        out.append((*mix((0, 0, 0), hue(h + band * 0.09), 0.12 + 0.88 * levels.bands[band]), 255))
+        level = levels.bands[band]
+        if led.dev in bars:
+            strength = 1.0 if (1 - led.y) * 0.9 < level else 0.06
+        else:
+            strength = 0.12 + 0.88 * level
+        out.append((*mix((0, 0, 0), hue(h + band * 0.09), strength), 255))
     return out
 
 
@@ -178,14 +200,19 @@ def screen_looks(grid):
 
 
 def pc_screen(grid, leds):
-    """The lower half of the screen across the PC's lights, left to right."""
-    columns = len(grid[0])
-    lower = grid[len(grid) // 2:]
-    shades = []
-    for x in range(columns):
-        color, strength = vivid([row[x] for row in lower])
-        shades.append(mix((0, 0, 0), color, strength))
-    return [(*shades[min(columns - 1, int(led.x * columns))], 255) for led in leds]
+    """The screen on the PC's lights: a device with rows, like a keyboard, shows the whole picture, a strip
+    the lower half of the screen from left to right."""
+    rows, columns = len(grid), len(grid[0])
+    lower = grid[rows // 2:]
+    shade = lambda cells: mix((0, 0, 0), *vivid(cells))
+    strip = [shade([row[x] for row in lower]) for x in range(columns)]
+    picture = [[shade([cell]) for cell in row] for row in grid]
+    whole = tall(leds)
+    out = []
+    for led in leds:
+        x = min(columns - 1, int(led.x * columns))
+        out.append((*(picture[min(rows - 1, int(led.y * rows))][x] if led.dev in whole else strip[x]), 255))
+    return out
 
 
 class Director:

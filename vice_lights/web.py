@@ -7,7 +7,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import __version__, app, game, ha
+from . import __version__, app, game, ha, screen
 from .config import DEFAULTS
 
 PAGE = Path(__file__).resolve().parent / "ui" / "index.html"
@@ -50,7 +50,7 @@ class Server(ThreadingHTTPServer):
                 # Only the chosen lights are passed on; the full list is read for the picker alone.
                 "lights": [light for light in self.all_lights if light["id"] in config["lights"]],
                 "autostart": app.autostart_file().is_file(), "tour": engine.tour_from is not None,
-                "guess": getattr(self, "guess", "")}
+                "guess": getattr(self, "guess", ""), "screens": screen.screens()}
 
     def load_lights(self):
         try:

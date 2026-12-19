@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+
+- The equalizer uses the shape of each device: a keyboard, memory and other devices with rows show bars that
+  rise from the bottom, bass on the left and treble on the right. Strips and fans show the bands by brightness.
+- With the ambilight a keyboard shows the whole picture of the screen.
+- You choose which screen the ambilight reads.
+
 ## 0.4.0
 
 - Ambilight: the lights show the colours at the edges of your main screen. Off by default, with one switch

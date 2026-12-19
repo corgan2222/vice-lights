@@ -132,6 +132,21 @@ class OpenRGBTest(unittest.TestCase):
         red, clear = (200, 0, 0, 255), CLEAR
         self.assertEqual(rig.swatches([red] * 4 + [red, clear, red, clear]), [[200, 0, 0], None])
 
+    def test_a_keyboard_shows_bars_and_a_strip_brightness(self):
+        from vice_lights import audio, effects
+        from vice_lights.effects import Led
+        keys = [Led(i, column / 7, row / 4, "keyboard") for i, (row, column) in enumerate((r, c) for r in range(5) for c in range(8))]
+        strip = [Led(i, i / 7, 0.5, "strip") for i in range(8)]
+        levels = audio.Levels()
+        levels.bands = [1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        colors = effects.pc_sound(levels, keys + strip, effects.NOON, 0.0)
+        lit = lambda color: max(color[:3]) > 128
+        column = lambda c: [lit(colors[row * 8 + c]) for row in range(5)]  # from the top row down
+        self.assertEqual(column(0), [True] * 5)                         # full bass: the whole column
+        self.assertEqual(column(1), [False, False, True, True, True])   # half: the lower rows
+        self.assertEqual(column(7), [False] * 5)
+        self.assertEqual([lit(c) for c in colors[40:]], [True, True] + [False] * 6)
+
     def test_report_names_what_cannot_be_reached(self):
         class Fake:
             backends, problems = [type("B", (), {"name": "iCUE"})()], {"OpenRGB": "no server"}

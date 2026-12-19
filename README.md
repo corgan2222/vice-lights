@@ -61,7 +61,7 @@ waits for the game and needs next to nothing meanwhile. In the game, **F4** paus
 - Sound mode listens to what your computer plays, only while the radio is on in a vehicle or you are indoors.
   Each moment of sound becomes a few numbers for the lights and is dropped; nothing is recorded.
   The equalizer has one switch for the PC and one for the room.
-- The ambilight reads coarse colours from the edges of your main screen, about five times a second, only
+- The ambilight reads coarse colours from the edges of the screen you choose, about five times a second, only
   while it is switched on and the game runs. Nothing is kept. It needs Windows, and a game that runs in a
   window or borderless.
 - A PS5 controller shows the bass on its light bar and the music on its five small lights. When nothing
