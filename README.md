@@ -29,7 +29,8 @@ instead of only reacting to police, health and hits.
 ## What you need
 
 - GTA VI on a PC runner with [VISE](https://github.com/letilav0/VISE): VODKA or larp
-- [Python](https://www.python.org/downloads/) 3.9 or newer (on Windows, tick "Add python.exe to PATH")
+- With the small package: [Python](https://www.python.org/downloads/) 3.9 or newer (on Windows, tick
+  "Add python.exe to PATH"). The Windows package "with Python" brings its own.
 - For PC lights: Corsair devices with [iCUE](https://www.corsair.com/icue) on Windows, or
   [OpenRGB](https://openrgb.org) with its SDK server switched on (Windows and Linux, most brands)
 - For room lights: [Home Assistant](https://www.home-assistant.io) with lights that have colour
@@ -38,7 +39,9 @@ PC lights and room lights are each optional. The mod only reads from the game.
 
 ## Install
 
-1. Download and extract this mod, anywhere.
+1. Download one of the two packages and extract it, anywhere:
+   - `ViceLights-<version>-windows-with-python.zip`: for Windows, nothing else to install.
+   - `ViceLights-<version>.zip`: small, for Windows and Linux, needs Python on your computer.
 2. **Windows:** double-click `install.cmd`. **Linux:** run `./install.sh`.
 
 That puts the game script into every runner it finds and opens the settings page in your browser. There you:
@@ -91,6 +94,9 @@ tests run with VISE's offline tester: `vise-mod-test game --tests tests`.
 
 [MIT](LICENSE). Grown out of [Keyboard RGB for GTA VI](https://github.com/KrcBulve/gta-vi-keyboard-rgb) by
 KrcBulve, whose police, health and hit effects for Corsair keyboards are still in here.
+
+The Windows package "with Python" contains Python (PSF licence, `python/LICENSE.txt`) and Corsair's
+`cuesdk` (MIT, its licence is beside it).
 
 Not affiliated with Corsair, OpenRGB, Home Assistant, VISE, Rockstar Games or Take-Two Interactive.
 Contains no game files.

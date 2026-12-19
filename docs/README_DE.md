@@ -28,8 +28,8 @@ PC-Beleuchtung dem Raum, statt nur auf Polizei, Gesundheit und Treffer zu reagie
 ## Was du brauchst
 
 - GTA VI auf einem PC-Runner mit [VISE](https://github.com/letilav0/VISE): VODKA oder larp
-- [Python](https://www.python.org/downloads/) 3.9 oder neuer (unter Windows beim Einrichten
-  „Add python.exe to PATH“ ankreuzen)
+- Mit dem kleinen Paket: [Python](https://www.python.org/downloads/) 3.9 oder neuer (unter Windows beim
+  Einrichten „Add python.exe to PATH“ ankreuzen). Das Windows-Paket „with Python“ bringt sein eigenes mit.
 - Für die PC-Beleuchtung: Corsair-Geräte mit [iCUE](https://www.corsair.com/icue) unter Windows oder
   [OpenRGB](https://openrgb.org) mit eingeschaltetem SDK-Server (Windows und Linux, die meisten Marken)
 - Für das Raumlicht: [Home Assistant](https://www.home-assistant.io) mit farbigen Lichtern
@@ -38,7 +38,9 @@ PC-Beleuchtung und Raumlicht sind jeweils freiwillig. Der Mod liest nur aus dem 
 
 ## Installieren
 
-1. Lade den Mod herunter und entpacke ihn an einen beliebigen Ort.
+1. Lade eines der zwei Pakete herunter und entpacke es an einen beliebigen Ort:
+   - `ViceLights-<Version>-windows-with-python.zip`: für Windows, sonst ist nichts zu installieren.
+   - `ViceLights-<Version>.zip`: klein, für Windows und Linux, braucht Python auf deinem Computer.
 2. **Windows:** Doppelklick auf `install.cmd`. **Linux:** `./install.sh` ausführen.
 
 Das legt das Spielskript in jeden gefundenen Runner und öffnet die Einstellseite im Browser. Dort
