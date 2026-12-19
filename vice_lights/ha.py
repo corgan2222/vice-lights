@@ -59,7 +59,9 @@ def request(url, method="GET", body=None, token=None, form=False, timeout=6, pla
 
 def is_home_assistant(url):
     try:
-        return isinstance(request(url + "/auth/providers", timeout=2), list)
+        answer = request(url + "/auth/providers", timeout=2)
+        # a list in older versions, {"providers": [...]} in newer ones
+        return isinstance(answer, list) or isinstance(answer, dict) and "providers" in answer
     except Problem:
         return False
 

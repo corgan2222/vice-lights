@@ -41,7 +41,7 @@ class FakeHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/auth/providers":
-            return self.reply(200, [{"type": "homeassistant"}])
+            return self.reply(200, {"providers": [{"type": "homeassistant"}], "preselect_remember_me": True})
         if self.headers.get("Authorization") not in ("Bearer access-1", "Bearer access-2", "Bearer long-lived"):
             return self.reply(401, {})
         if self.path == "/api/states":
