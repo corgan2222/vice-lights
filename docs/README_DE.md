@@ -1,0 +1,85 @@
+# Vice Lights
+
+Dein Raum und dein PC leuchten zum Einzelspieler von GTA VI: Polizeilicht, der Himmel über Leonida an
+deiner Decke, ein Herzschlag, wenn du fast tot bist.
+
+> **Warnung für lichtempfindliche Menschen:** Dieser Mod lässt rotes und blaues Licht blinken. Wenn dir
+> Blinklicht nicht bekommt, schalte vor dem Spielen auf der Einstellseite **Ohne Blitze** ein. Dann wird
+> aus jedem Blitz ein langsamer Übergang.
+
+## Was er macht
+
+| Im Spiel | PC-Beleuchtung | Raumlicht |
+|---|---|---|
+| Gesucht | Links und rechts wechseln Rot und Blau, schneller mit mehr Sternen | Die zwei Lampen neben dem Bildschirm; ab 3 Sternen die Decke, ab 5 der Boden |
+| Wenig Gesundheit | Pulsiert rot | Ein Herzschlag, der Raum wird dunkelrot |
+| Treffer | Bernsteinfarbener Blitz | Bernsteinfarbener Blitz |
+| Polizei abgehängt | Grün, klingt ab | Eine grüne Welle vom Boden zur Decke |
+| Wasted | Dunkelrot | Der Raum geht aus, die Decke versinkt |
+| Geld | | Gold |
+| Tageszeit, Regen, Blitze, drinnen | | Der Himmel an der Decke |
+| Nacht | | Neon: Pink links, Cyan rechts |
+| Fahren | | Farben des Radiosenders, der Boden ist der Tacho |
+| Schwimmen, Tauchen, Feuer, Fokus | | Eigene Stimmungen |
+
+Jeder Effekt hat einen eigenen Schalter. Mit „Auch die Farben des Raums zeigen“ folgt die
+PC-Beleuchtung dem Raum, statt nur auf Polizei, Gesundheit und Treffer zu reagieren.
+
+## Was du brauchst
+
+- GTA VI auf einem PC-Runner mit [VISE](https://github.com/letilav0/VISE): VODKA oder larp
+- [Python](https://www.python.org/downloads/) 3.9 oder neuer (unter Windows beim Einrichten
+  „Add python.exe to PATH“ ankreuzen)
+- Für die PC-Beleuchtung: Corsair-Geräte mit [iCUE](https://www.corsair.com/icue) unter Windows oder
+  [OpenRGB](https://openrgb.org) mit eingeschaltetem SDK-Server (Windows und Linux, die meisten Marken)
+- Für das Raumlicht: [Home Assistant](https://www.home-assistant.io) mit farbigen Lichtern
+
+PC-Beleuchtung und Raumlicht sind jeweils freiwillig. Der Mod liest nur aus dem Spiel.
+
+## Installieren
+
+1. Lade den Mod herunter und entpacke ihn an einen beliebigen Ort.
+2. **Windows:** Doppelklick auf `install.cmd`. **Linux:** `./install.sh` ausführen.
+
+Das legt das Spielskript in jeden gefundenen Runner und öffnet die Einstellseite im Browser. Dort
+
+- siehst du, welche Lichter deines PCs gefunden wurden und welche steuerbar sind,
+- meldest du dich bei Home Assistant an (auf der Seite von Home Assistant selbst; der Mod sieht dein
+  Passwort nie) und gibst jedem Licht seinen Platz im Raum: Decke, links, rechts, Boden,
+- schaltest du Effekte ein und aus und probierst alles mit dem **Rundgang** aus, ohne das Spiel.
+
+Später startest du vor dem Spielen `Vice Lights.cmd`, oder du schaltest **Mit dem Computer starten** ein.
+Dann wartet der Mod auf das Spiel und braucht bis dahin so gut wie nichts. Im Spiel hält **F11** die
+Lichter an und setzt sie fort.
+
+## Gut zu wissen
+
+- Bevor der Mod ein Raumlicht anfasst, merkt sich Home Assistant dessen Zustand. Die Lichter kommen
+  zurück, wenn du aufhörst zu spielen, den Mod beendest oder ausschaltest, und nach einem Absturz beim
+  nächsten Start.
+- Ein Raumlicht, das du beim Spielen ausschaltest, bleibt bis zum nächsten Spiel aus.
+- Die Einstellseite läuft nur auf deinem Computer (`127.0.0.1`). Die Einstellungen stehen in einer Datei:
+  `%APPDATA%\ViceLights\config.json` unter Windows, `~/.config/vice-lights/config.json` unter Linux. Darin
+  steht auch die Anmeldung bei Home Assistant; **Abmelden** entfernt sie dort und hier.
+- Der Mod schickt nichts ins Internet. Er spricht mit dem Spielordner, iCUE, OpenRGB und deinem
+  Home Assistant.
+- Geräte unter „gefunden, aber noch nicht steuerbar“ haben Lichter, werden aber gerade weder von iCUE
+  noch von OpenRGB erreicht. Die Seite sagt, was du starten musst.
+
+## Wenn etwas nicht geht
+
+| Problem | Versuch |
+|---|---|
+| „Wartet auf das Spiel“, obwohl du spielst | Sieh in `vise.log` neben der `.exe` des Runners nach Zeilen, die mit `vice-lights` beginnen. Gibt es keine, lädt VISE das Skript nicht: Drück auf der Einstellseite noch einmal **Installieren**. |
+| Kein Corsair-Gerät in der Liste | Öffne iCUE und erlaube in seinen Einstellungen die SDK-Steuerung. Starte iCUE und Vice Lights auf dieselbe Art: beide normal oder beide als Administrator. |
+| Ein Gerät einer anderen Marke wird nicht gesteuert | Installiere OpenRGB, starte es, schalte den SDK-Server ein und drück dann **Neu suchen**. |
+| „Home Assistant hat die Anmeldung abgelehnt“ | Melde dich ab und wieder an. Mit Token: Erstelle in deinem Home-Assistant-Profil ein neues langlebiges Token. |
+| Die Lichter bleiben so, wie das Spiel sie hinterlassen hat | Starte Vice Lights einmal: Es stellt sie zurück. |
+
+## Dank und Lizenz
+
+[MIT](../LICENSE). Entstanden aus [Keyboard RGB for GTA VI](https://github.com/KrcBulve/gta-vi-keyboard-rgb)
+von KrcBulve; dessen Polizei-, Gesundheits- und Treffereffekte für Corsair-Tastaturen stecken weiter darin.
+
+Keine Verbindung zu Corsair, OpenRGB, Home Assistant, VISE, Rockstar Games oder Take-Two Interactive.
+Enthält keine Spieldateien.
