@@ -106,7 +106,7 @@ class Engine(threading.Thread):
             rig = self.rig
             if rig and rig.leds:
                 if alive and on:
-                    base = (effects.pc_sound(levels, rig.leds, state, now) if dancing else
+                    base = (effects.pc_sound(levels, rig.leds, state, now) if dancing and fx["sound_pc"] else
                             effects.pc_base(looks, rig.leds) if self.config["devices"]["ambient"] else None)
                     colors = self.alerts.pc(now, rig.leds, fx, base)
                 else:
@@ -124,10 +124,15 @@ class Engine(threading.Thread):
         self.room.start()
         self.listener.start()
         self.scan()
-        looked = time.monotonic()
+        looked = plugged = time.monotonic()
         while not self.stopping.is_set():
             now = time.monotonic()
             alive = self.frame(now)
+            if now - plugged > 5:  # a controller may have been plugged in, or switched off
+                plugged = now
+                with self.lock:
+                    if self.rig and self.rig.refresh():
+                        self.shown = None
             if not alive and now - looked > 30:  # a runner or VISE may have been installed meanwhile
                 looked = now
                 self.look_for_game()

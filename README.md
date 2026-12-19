@@ -31,7 +31,7 @@ instead of only reacting to police, health and hits.
 - With the small package: [Python](https://www.python.org/downloads/) 3.9 or newer (on Windows, tick
   "Add python.exe to PATH"). The Windows package "with Python" brings its own.
 - For PC lights: Corsair devices with [iCUE](https://www.corsair.com/icue) on Windows, or
-  [OpenRGB](https://openrgb.org) with its SDK server switched on (Windows and Linux, most brands)
+  [OpenRGB](https://openrgb.org) with its SDK server switched on (Windows and Linux, most brands). A PS5 controller needs neither
 - For room lights: [Home Assistant](https://www.home-assistant.io) with lights that have colour
 
 PC lights and room lights are each optional. The mod only reads from the game.
@@ -60,6 +60,9 @@ waits for the game and needs next to nothing meanwhile. In the game, **F4** paus
 - **No flashes** turns every flash into a slow fade, for people who are sensitive to flashing light.
 - Sound mode listens to what your computer plays, only while the radio is on in a vehicle or you are indoors.
   Each moment of sound becomes a few numbers for the lights and is dropped; nothing is recorded.
+  The equalizer has one switch for the PC and one for the room.
+- A PS5 controller shows the bass on its light bar and the music on its five small lights. When nothing
+  happens it is blue. On Linux the controller must be writable for you, which Steam's udev rules arrange.
 - A room light you switch off while you play stays off until the next game.
 - The settings page runs on your computer only (`127.0.0.1`). Settings are in one file:
   `%APPDATA%\ViceLights\config.json` on Windows, `~/.config/vice-lights/config.json` on Linux. It holds the
@@ -84,7 +87,7 @@ waits for the game and needs next to nothing meanwhile. In the game, **F4** paus
 game/vice-lights.luau    the VISE script: publishes 17 values through vise.storage
 vice_lights/game.py      finds runners, installs the script, reads its values
 vice_lights/effects.py   values -> colours; knows no hardware
-vice_lights/devices.py   iCUE, OpenRGB, USB detection
+vice_lights/devices.py   iCUE, OpenRGB, PS5 controller, USB detection
 vice_lights/ha.py        Home Assistant: sign-in, lights, sending
 vice_lights/web.py       the settings page's server
 ```

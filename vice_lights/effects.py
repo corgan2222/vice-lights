@@ -125,7 +125,7 @@ class Alerts:
 
 def sound_wanted(g, fx):
     """Whether it is worth listening: the radio is on in a vehicle, or the player is indoors."""
-    return fx["sound"] and ((fx["sound_radio"] and g.vehicle == 1 and g.radio > 0) or (fx["sound_indoors"] and g.interior > 0))
+    return fx["sound"] and (fx["sound_pc"] or fx["sound_room"]) and ((fx["sound_radio"] and g.vehicle == 1 and g.radio > 0) or (fx["sound_indoors"] and g.interior > 0))
 
 
 def sound_on(g, fx, levels, t):
@@ -166,7 +166,7 @@ class Director:
             dark = Look(RED, 1, 1.0)
             return {"sky": Look((150, 0, 0), 20 if faded else 160, 2.5 if faded else 0.2),
                     "left": dark, "right": dark, "floor": dark}
-        looks = self.sound(levels, g, t, fx) if sound_on(g, fx, levels, t) else self.surroundings(g, t, fx)
+        looks = self.sound(levels, g, t, fx) if fx["sound_room"] and sound_on(g, fx, levels, t) else self.surroundings(g, t, fx)
         if fx["fire"] and g.fire == 1:
             flicker = Look(mix((255, 60, 0), (255, 150, 20), 0.5 + 0.5 * math.sin(int(t / 0.6) * 2.4)), 220, 0.5, "fire")
             looks.update({"sky": Look((255, 70, 0), 200, 0.4), "floor": Look((255, 30, 0), 200, 0.4),

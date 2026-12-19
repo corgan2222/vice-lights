@@ -1,10 +1,12 @@
-"""The PC's own lights. Two ways in: Corsair's iCUE (Windows, Corsair devices) and OpenRGB (Windows and
-Linux, most other brands). `usb_devices` only looks: it names RGB hardware that neither can reach yet."""
+"""The PC's own lights. Three ways in: Corsair's iCUE (Windows, Corsair devices), OpenRGB (Windows and
+Linux, most other brands) and a PS5 controller's own lights. `usb_devices` only looks: it names RGB hardware that neither can reach yet."""
+import re
 import socket
 import struct
 import subprocess
 import sys
 import time
+import zlib
 from pathlib import Path
 
 from .effects import CLEAR, Led
@@ -223,6 +225,138 @@ def controller(data):
     return name, xs, colors[:len(xs)]
 
 
+class DualSense:
+    """The light bar and the five small lights of a PS5 controller, on USB or Bluetooth. Only those are
+    claimed: rumble and triggers stay the game's. The controller may come and go; `refresh` looks for it."""
+
+    name = "DualSense"
+    MODELS = re.compile(r"054c[&_]pid[&_](0ce6|0df2)", re.I)  # DualSense, DualSense Edge
+    REST = (0, 0, 64)   # ponytail: a controller has no "transparent"; a clear colour shows this blue, player 1
+    REST_SMALL = 0b00100
+
+    def __init__(self, opener=None):
+        self.leds = [Led("bar", 0.0)] + [Led(i, i / 4) for i in range(5)]  # the bar follows the bass
+        self.opener = opener or (open_pad_windows if sys.platform == "win32" else open_pad_linux)
+        self.pad, self.first, self.sequence = None, True, 0
+        self.refresh()
+
+    def refresh(self):
+        """Whether a controller was found just now."""
+        if self.pad:
+            return False
+        self.pad, self.first = self.opener(self.MODELS), True
+        return bool(self.pad)
+
+    def describe(self):
+        return [{"name": "DualSense", "leds": len(self.leds), "via": "Bluetooth" if self.pad[2] else "USB"}] if self.pad else []
+
+    def show(self, colors):
+        if not self.pad:
+            return
+        send, _close, bluetooth, size = self.pad
+        bar, small = colors[0], colors[1:]
+        lit = sum(1 << i for i, c in enumerate(small) if c[3] > 127 and max(c[:3]) > 127)
+        if not any(c[3] for c in colors):
+            lit = self.REST_SMALL
+        color = tuple(round(r + (c - r) * bar[3] / 255) for r, c in zip(self.REST, bar))
+        self.sequence = (self.sequence + 1) % 16
+        data = pad_report(color, lit, bluetooth, self.sequence, self.first)
+        self.first = False
+        try:
+            send(data + bytes(max(0, size - len(data))))
+        except OSError:  # unplugged or switched off
+            self.close(rest=False)
+
+    def close(self, rest=True):
+        if self.pad:
+            if rest:
+                self.show([CLEAR] * len(self.leds))
+        if self.pad:
+            pad, self.pad = self.pad, None
+            try:
+                pad[1]()
+            except OSError:
+                pass
+
+
+def pad_report(color, small, bluetooth, sequence=0, first=False):
+    """The output report that sets a DualSense's light bar and its five small lights, and nothing else."""
+    common = bytearray(47)
+    common[1] = 0x04 | 0x10             # only the light bar and the small lights are meant
+    if first:
+        common[38], common[41] = 0x02, 0x02  # end the blue animation a controller plays after it connects
+    common[43] = small | 0x20           # 0x20: at once, without fading
+    common[44:47] = bytes(color)
+    if not bluetooth:
+        return bytes([0x02]) + bytes(common)
+    body = bytes([0x31, sequence << 4, 0x10]) + bytes(common) + bytes(24)
+    return body + struct.pack("<I", zlib.crc32(b"\xa2" + body))
+
+
+def open_pad_windows(models):
+    """(send, close, bluetooth, report size) of the first controller, or None."""
+    import ctypes
+    from ctypes import wintypes
+    setup, hid, kernel = ctypes.WinDLL("setupapi"), ctypes.WinDLL("hid"), ctypes.WinDLL("kernel32")
+    setup.SetupDiGetClassDevsW.restype = kernel.CreateFileW.restype = ctypes.c_void_p
+    setup.SetupDiEnumDeviceInterfaces.argtypes = [ctypes.c_void_p] * 3 + [wintypes.DWORD, ctypes.c_void_p]
+    setup.SetupDiGetDeviceInterfaceDetailW.argtypes = [ctypes.c_void_p] * 3 + [wintypes.DWORD] + [ctypes.c_void_p] * 2
+    setup.SetupDiDestroyDeviceInfoList.argtypes = kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+    hid.HidD_GetPreparsedData.argtypes = [ctypes.c_void_p] * 2
+    hid.HidP_GetCaps.argtypes = [ctypes.c_void_p] * 2
+    hid.HidD_FreePreparsedData.argtypes = [ctypes.c_void_p]
+    kernel.WriteFile.argtypes = [ctypes.c_void_p, ctypes.c_char_p, wintypes.DWORD, ctypes.c_void_p, ctypes.c_void_p]
+    guid = ctypes.create_string_buffer(16)
+    hid.HidD_GetHidGuid(guid)
+    found = setup.SetupDiGetClassDevsW(guid, None, None, 0x12)  # present devices, by interface
+    paths = []
+    try:
+        for index in range(256):
+            entry = ctypes.create_string_buffer(struct.pack("<I", 24 + ctypes.sizeof(ctypes.c_void_p)), 32)
+            if not setup.SetupDiEnumDeviceInterfaces(found, None, guid, index, entry):
+                break
+            needed = wintypes.DWORD()
+            setup.SetupDiGetDeviceInterfaceDetailW(found, entry, None, 0, ctypes.byref(needed), None)
+            detail = ctypes.create_string_buffer(struct.pack("<I", 8 if ctypes.sizeof(ctypes.c_void_p) == 8 else 6), needed.value + 4)
+            if setup.SetupDiGetDeviceInterfaceDetailW(found, entry, detail, needed.value, None, None):
+                paths.append(detail.raw[4:needed.value].decode("utf-16-le").split("\0")[0])
+    finally:
+        setup.SetupDiDestroyDeviceInfoList(found)
+    for path in paths:
+        if not models.search(path):
+            continue
+        handle = kernel.CreateFileW(path, 0x40000000, 3, None, 3, 0, None)  # write; others may read and write
+        if not handle or handle == ctypes.c_void_p(-1).value:
+            continue
+        parsed, caps = ctypes.c_void_p(), ctypes.create_string_buffer(64)
+        if not hid.HidD_GetPreparsedData(handle, ctypes.byref(parsed)):
+            kernel.CloseHandle(handle)
+            continue
+        hid.HidP_GetCaps(parsed, caps)
+        hid.HidD_FreePreparsedData(parsed)
+        incoming, outgoing = struct.unpack_from("<HH", caps, 4)
+
+        def send(data, handle=handle):
+            written = wintypes.DWORD()
+            if not kernel.WriteFile(handle, data, len(data), ctypes.byref(written), None):
+                raise OSError("the controller is gone")
+
+        return send, lambda handle=handle: kernel.CloseHandle(handle), incoming > 64, outgoing
+    return None
+
+
+def open_pad_linux(models):
+    for device in Path("/sys/class/hidraw").glob("*"):
+        try:
+            bus = re.search(r"HID_ID=(\w+):0000054C:0000(0CE6|0DF2)", (device / "device/uevent").read_text(), re.I)
+            if bus:
+                pad = open(f"/dev/{device.name}", "wb", buffering=0)  # needs the rights Steam's udev rules give
+                return pad.write, pad.close, bus[1] == "0005", 0
+        except OSError:
+            continue
+    return None
+
+
 class Rig:
     """Every light of the PC that can be reached, as one row of lights."""
 
@@ -233,6 +367,8 @@ class Rig:
             ways.append(("iCUE", lambda: ICue(settings["skip"])))
         if settings["openrgb"]:
             ways.append(("OpenRGB", lambda: OpenRGB(settings["openrgb_host"], settings["openrgb_port"], settings["skip"])))
+        if settings["dualsense"]:
+            ways.append(("DualSense", DualSense))
         for name, connect in ways:
             try:
                 self.backends.append(connect())
@@ -257,6 +393,10 @@ class Rig:
         leds = [led for backend in self.backends for led in backend.leds]
         if len(leds) != len(self.leds):
             self.leds = leds  # a device came or went
+
+    def refresh(self):
+        """Whether a device that comes and goes by itself was found just now."""
+        return any([backend.refresh() for backend in self.backends if hasattr(backend, "refresh")])
 
     def close(self):
         for backend in self.backends:

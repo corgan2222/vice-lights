@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- A PS5 controller's light bar and its five small lights join the PC's lights, on USB and Bluetooth.
+  Rumble and triggers stay the game's. It has its own switch under PC lights.
+- The equalizer has one switch for the PC and one for the room.
+
 ## 0.2.0
 
 - Sound mode: while the radio plays in a vehicle or music with a steady bass plays indoors, the lights become

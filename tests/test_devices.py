@@ -3,6 +3,7 @@ import socket
 import struct
 import threading
 import unittest
+import zlib
 
 from vice_lights import devices
 from vice_lights.effects import CLEAR
@@ -95,6 +96,25 @@ class OpenRGBTest(unittest.TestCase):
         free.close()
         with self.assertRaises(devices.Unavailable):
             devices.OpenRGB(port=port, timeout=0.5)
+
+    def test_controller_gets_its_lights_and_nothing_else(self):
+        usb = devices.pad_report((1, 2, 3), 0b00101, False)
+        self.assertEqual((len(usb), usb[0], usb[1], usb[2], usb[44], usb[45:48]), (48, 2, 0, 0x14, 0x25, bytes((1, 2, 3))))
+        air = devices.pad_report((1, 2, 3), 0, True, sequence=3)
+        self.assertEqual((len(air), air[0], air[1], air[3], air[47:50]), (78, 0x31, 0x30, 0, bytes((1, 2, 3))))
+        self.assertEqual(zlib.crc32(bytes([0xA2]) + air[:74]), int.from_bytes(air[74:], "little"))
+
+        sent = []
+        pads = [None, (sent.append, lambda: None, False, 48)]
+        pad = devices.DualSense(opener=lambda models: pads.pop(0))
+        self.assertEqual(pad.describe(), [])                      # none plugged in yet
+        pad.show([(255, 0, 0, 255)] * 6)
+        self.assertTrue(pad.refresh() and not sent)
+        loud, quiet = (255, 0, 0, 255), (20, 0, 0, 255)
+        pad.show([loud, loud, quiet, loud, quiet, quiet])         # bass on the bar, bands on the small lights
+        self.assertEqual((sent[-1][45:48], sent[-1][44] & 0x1F), (bytes((255, 0, 0)), 0b00101))
+        pad.close()                                               # back to its own blue, player 1
+        self.assertEqual((sent[-1][45:48], sent[-1][44] & 0x1F, pad.pad), (bytes(pad.REST), 0b00100, None))
 
     def test_report_names_what_cannot_be_reached(self):
         class Fake:

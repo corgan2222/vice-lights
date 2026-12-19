@@ -18,6 +18,7 @@ DEFAULTS = {
     "devices": {
         "icue": True,
         "openrgb": True,
+        "dualsense": True,          # the lights of a PS5 controller
         "openrgb_host": "127.0.0.1",
         "openrgb_port": 6742,
         "skip": [],                 # devices to leave alone, by a part of their name
@@ -47,6 +48,8 @@ DEFAULTS = {
         "lightning": True,
         "interior": True,
         "sound": True,              # music turns the lights into an equalizer
+        "sound_pc": True,           # ... on the PC's lights and the controller
+        "sound_room": True,         # ... on the lights of the room
         "sound_radio": True,        # ... while the radio plays in a vehicle
         "sound_indoors": True,      # ... indoors, where music with a steady bass plays (a club)
     },
