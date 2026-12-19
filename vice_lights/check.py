@@ -24,7 +24,7 @@ def check():
                 levels = audio.synthetic(t) if music else None
                 looks = director.look(alerts, state, t, fx, levels)
                 assert set(looks) == set(ROLES), title
-                base = effects.pc_sound(levels, leds, state, t) if music else effects.pc_base(looks, leds)
+                base = effects.pc_sound(levels, leds, state, t) if music and fx["sound_pc"] else effects.pc_base(looks, leds)
                 colors = alerts.pc(t, leds, fx, base)
                 assert len(colors) == len(leds) and all(len(c) == 4 and all(0 <= v <= 255 for v in c) for c in colors)
                 for place, look in looks.items():

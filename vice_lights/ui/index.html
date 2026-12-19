@@ -88,11 +88,12 @@
 
   <section id="pc">
     <h2 data-t>PC lights</h2>
-    <p class="soft" data-t>Keyboard, mouse, memory, fans and strips. Found by themselves through iCUE and OpenRGB.</p>
+    <p class="soft" data-t>Keyboard, mouse, memory, fans, strips and a PS5 controller. Found by themselves.</p>
     <div id="devices"></div>
     <div class="row"><div class="grow"><b data-t>Show the room's colours too</b><small data-t>Off: the PC's lights only react to police, health and hits, and keep their own look otherwise.</small></div><input type="checkbox" class="switch" data-dev="ambient"></div>
     <div class="row"><div class="grow"><b>iCUE</b><small data-t>Corsair devices, on Windows. iCUE must run, with SDK control allowed in its settings.</small></div><input type="checkbox" class="switch" data-dev="icue"></div>
     <div class="row"><div class="grow"><b>OpenRGB</b><small data-t>Most other brands, on Windows and Linux. OpenRGB must run with its SDK server switched on.</small></div><input type="checkbox" class="switch" data-dev="openrgb"></div>
+    <div class="row"><div class="grow"><b data-t>PS5 controller</b><small data-t>The light bar and the five small lights of a DualSense, on USB or Bluetooth.</small></div><input type="checkbox" class="switch" data-dev="dualsense"></div>
     <div class="row"><div class="grow"></div><button id="scan" data-t>Look again</button></div>
   </section>
 
@@ -153,7 +154,7 @@ const DE = {
   "The game tells the lights what happens through a small VISE script. One click puts it where it belongs.": "Über ein kleines VISE-Skript sagt das Spiel den Lichtern, was passiert. Ein Klick legt es an die richtige Stelle.",
   "My runner is not listed": "Mein Runner fehlt in der Liste", "Add": "Hinzufügen",
   "Folder with vodka.exe or larp.exe, where VISE is installed": "Ordner mit vodka.exe oder larp.exe, in dem VISE installiert ist",
-  "Keyboard, mouse, memory, fans and strips. Found by themselves through iCUE and OpenRGB.": "Tastatur, Maus, Arbeitsspeicher, Lüfter und Streifen. Werden über iCUE und OpenRGB von selbst gefunden.",
+  "Keyboard, mouse, memory, fans, strips and a PS5 controller. Found by themselves.": "Tastatur, Maus, Arbeitsspeicher, Lüfter, Streifen und ein PS5-Controller. Werden von selbst gefunden.",
   "Show the room's colours too": "Auch die Farben des Raums zeigen",
   "Off: the PC's lights only react to police, health and hits, and keep their own look otherwise.": "Aus: Die PC-Beleuchtung reagiert nur auf Polizei, Gesundheit und Treffer und behält sonst ihr eigenes Aussehen.",
   "Corsair devices, on Windows. iCUE must run, with SDK control allowed in its settings.": "Corsair-Geräte unter Windows. iCUE muss laufen, und in seinen Einstellungen muss die SDK-Steuerung erlaubt sein.",
@@ -212,6 +213,9 @@ const DE = {
   "Tick the lights Vice Lights may use. It never touches or lists any other.": "Kreuze die Lichter an, die Vice Lights benutzen darf. Andere fasst es nie an und zeigt sie auch nicht.",
   "{0} lights chosen": "{0} Lichter ausgewählt", "Music": "Musik",
   "Sound mode": "Sound-Modus", "Music turns your lights into an equalizer: bass on the floor, treble on the ceiling": "Musik macht deine Lichter zum Equalizer: Bass am Boden, Höhen an der Decke",
+  "On the PC": "Am PC", "The equalizer on the PC's lights and the controller": "Der Equalizer auf der PC-Beleuchtung und dem Controller",
+  "In the room": "Im Raum", "The equalizer on the lights of the room": "Der Equalizer auf den Lichtern im Raum",
+  "PS5 controller": "PS5-Controller", "The light bar and the five small lights of a DualSense, on USB or Bluetooth.": "Die Lichtleiste und die fünf kleinen Lichter eines DualSense, per USB oder Bluetooth.",
   "With the radio": "Beim Radio", "While the radio plays in a vehicle": "Solange im Fahrzeug das Radio läuft",
   "In clubs": "In Clubs", "Indoors, where music with a steady bass plays": "Drinnen, wo Musik mit durchgehendem Bass läuft",
 };
@@ -225,6 +229,7 @@ const FX = {
     ["fire", "Fire", "Flickering when you burn"], ["rain", "Rain", "Cooler and darker in the rain"],
     ["lightning", "Lightning", "Single flashes of the ceiling in heavy rain"], ["interior", "Indoors", "Warm light instead of the sky"]],
   "fx-sound": [["sound", "Sound mode", "Music turns your lights into an equalizer: bass on the floor, treble on the ceiling"],
+    ["sound_pc", "On the PC", "The equalizer on the PC's lights and the controller"], ["sound_room", "In the room", "The equalizer on the lights of the room"],
     ["sound_radio", "With the radio", "While the radio plays in a vehicle"], ["sound_indoors", "In clubs", "Indoors, where music with a steady bass plays"]],
 };
 const PLACES = [["sky", "Ceiling (sky)"], ["left", "Left of the screen"], ["right", "Right of the screen"], ["floor", "Floor or desk"]];

@@ -29,7 +29,7 @@ PC-Beleuchtung dem Raum, statt nur auf Polizei, Gesundheit und Treffer zu reagie
 - Mit dem kleinen Paket: [Python](https://www.python.org/downloads/) 3.9 oder neuer (unter Windows beim
   Einrichten „Add python.exe to PATH“ ankreuzen). Das Windows-Paket „with Python“ bringt sein eigenes mit.
 - Für die PC-Beleuchtung: Corsair-Geräte mit [iCUE](https://www.corsair.com/icue) unter Windows oder
-  [OpenRGB](https://openrgb.org) mit eingeschaltetem SDK-Server (Windows und Linux, die meisten Marken)
+  [OpenRGB](https://openrgb.org) mit eingeschaltetem SDK-Server (Windows und Linux, die meisten Marken). Ein PS5-Controller braucht keins von beiden
 - Für das Raumlicht: [Home Assistant](https://www.home-assistant.io) mit farbigen Lichtern
 
 PC-Beleuchtung und Raumlicht sind jeweils freiwillig. Der Mod liest nur aus dem Spiel.
@@ -61,6 +61,10 @@ Lichter an und setzt sie fort.
 - **Ohne Blitze** macht aus jedem Blitz einen langsamen Übergang, für Menschen, denen Blinklicht nicht bekommt.
 - Der Sound-Modus hört mit, was dein Computer abspielt, und nur, solange im Fahrzeug das Radio läuft oder du
   drinnen bist. Jeder Moment wird zu ein paar Zahlen für die Lichter und dann verworfen; nichts wird aufgenommen.
+  Der Equalizer hat einen Schalter für den PC und einen für den Raum.
+- Ein PS5-Controller zeigt den Bass auf seiner Lichtleiste und die Musik auf seinen fünf kleinen Lichtern.
+  Passiert nichts, leuchtet er blau. Unter Linux musst du auf den Controller schreiben dürfen; die
+  udev-Regeln von Steam sorgen dafür.
 - Ein Raumlicht, das du beim Spielen ausschaltest, bleibt bis zum nächsten Spiel aus.
 - Die Einstellseite läuft nur auf deinem Computer (`127.0.0.1`). Die Einstellungen stehen in einer Datei:
   `%APPDATA%\ViceLights\config.json` unter Windows, `~/.config/vice-lights/config.json` unter Linux. Darin
