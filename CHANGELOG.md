@@ -4,7 +4,7 @@
 
 First version as Vice Lights.
 
-- One game script instead of two, with F11 to pause the lights.
+- One game script instead of two, with F4 to pause the lights.
 - A settings page in the browser, in English and German.
 - Room lights through Home Assistant: sign in on Home Assistant's own page, give each light its place in
   the room. The lights are put back when you stop playing.

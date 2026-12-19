@@ -134,7 +134,7 @@
     <h2 data-t>More</h2>
     <div class="row"><div class="grow"><b data-t>Tour</b><small data-t>Plays every effect once, about two minutes, without the game. Good for trying your lights.</small></div><button id="tour" class="main"></button></div>
     <div class="row"><div class="grow"><b data-t>Start with the computer</b><small data-t>Vice Lights then waits quietly for the game. It needs next to nothing while you do not play.</small></div><input type="checkbox" class="switch" id="autostart"></div>
-    <div class="row"><div class="grow"><b data-t>In the game</b><small data-t>F11 pauses and resumes the lights.</small></div></div>
+    <div class="row"><div class="grow"><b data-t>In the game</b><small data-t>F4 pauses and resumes the lights.</small></div></div>
     <div class="row"><div class="grow"><b data-t>Quit Vice Lights</b><small data-t>Puts every light back and stops.</small></div><button id="quit" data-t>Quit</button></div>
   </section>
 </main>
@@ -171,10 +171,10 @@ const DE = {
   "Tour": "Rundgang", "Plays every effect once, about two minutes, without the game. Good for trying your lights.": "Spielt jeden Effekt einmal ab, etwa zwei Minuten, ohne das Spiel. Gut, um deine Lichter auszuprobieren.",
   "Start with the computer": "Mit dem Computer starten",
   "Vice Lights then waits quietly for the game. It needs next to nothing while you do not play.": "Vice Lights wartet dann still auf das Spiel. Solange du nicht spielst, braucht es so gut wie nichts.",
-  "In the game": "Im Spiel", "F11 pauses and resumes the lights.": "F11 hält die Lichter an und setzt sie fort.",
+  "In the game": "Im Spiel", "F4 pauses and resumes the lights.": "F4 hält die Lichter an und setzt sie fort.",
   "Quit Vice Lights": "Vice Lights beenden", "Puts every light back and stops.": "Stellt alle Lichter zurück und beendet sich.", "Quit": "Beenden",
   "Start the tour": "Rundgang starten", "Stop the tour": "Rundgang stoppen",
-  "Waiting for the game": "Wartet auf das Spiel", "The game is running": "Das Spiel läuft", "Paused in the game (F11)": "Im Spiel angehalten (F11)",
+  "Waiting for the game": "Wartet auf das Spiel", "The game is running": "Das Spiel läuft", "Paused in the game (F4)": "Im Spiel angehalten (F4)",
   "Lights are off": "Lichter sind aus", "Tour:": "Rundgang:", "No game script installed yet": "Noch kein Spielskript installiert",
   "Install": "Installieren", "Update": "Aktualisieren", "Installed": "Installiert", "Remove": "Entfernen",
   "replaces {0}, which is kept in a backup folder": "ersetzt {0}; die alte Fassung bleibt in einem Sicherungsordner",
@@ -282,7 +282,7 @@ function draw() {
   $("#warn").hidden = fx.calm;
 
   const installed = S.runners.some((r) => r.installed);
-  const [dot, text] = !fx.enabled ? ["", "Lights are off"] : S.tour ? ["good", "Tour:"] : st.paused && st.alive ? ["warn", "Paused in the game (F11)"]
+  const [dot, text] = !fx.enabled ? ["", "Lights are off"] : S.tour ? ["good", "Tour:"] : st.paused && st.alive ? ["warn", "Paused in the game (F4)"]
     : st.alive ? ["good", "The game is running"] : installed ? ["", "Waiting for the game"] : ["warn", "No game script installed yet"];
   $("#status-dot").className = "dot " + dot; $("#status-text").textContent = t(text);
   $("#status-more").textContent = S.tour ? st.title : st.alive && fx.enabled && !st.paused ? st.effect : "";

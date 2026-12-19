@@ -49,7 +49,7 @@ That puts the game script into every runner it finds and opens the settings page
 - switch effects on and off, and try everything with the **Tour**, without the game.
 
 Later, start `Vice Lights.cmd` before you play, or switch on **Start with the computer**: the mod then
-waits for the game and needs next to nothing meanwhile. In the game, **F11** pauses and resumes the lights.
+waits for the game and needs next to nothing meanwhile. In the game, **F4** pauses and resumes the lights.
 
 ## Good to know
 

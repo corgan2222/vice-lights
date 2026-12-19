@@ -4,7 +4,7 @@
 -- (scripts/.data/vice-lights.json) and the Vice Lights app reads them from there.
 -- A value the game does not give is -1, so one failing native never stops the rest.
 
-local PAUSE_KEY = "F11" -- pauses and resumes the lights; "" for no key
+local PAUSE_KEY = "F4" -- pauses and resumes the lights; "" for no key
 
 local SAMPLE_SECONDS = 0.1
 local HEARTBEAT_SECONDS = 1.0 -- rewrite even if unchanged, so the app knows the game is alive

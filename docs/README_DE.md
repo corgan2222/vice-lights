@@ -49,7 +49,7 @@ Das legt das Spielskript in jeden gefundenen Runner und öffnet die Einstellseit
 - schaltest du Effekte ein und aus und probierst alles mit dem **Rundgang** aus, ohne das Spiel.
 
 Später startest du vor dem Spielen `Vice Lights.cmd`, oder du schaltest **Mit dem Computer starten** ein.
-Dann wartet der Mod auf das Spiel und braucht bis dahin so gut wie nichts. Im Spiel hält **F11** die
+Dann wartet der Mod auf das Spiel und braucht bis dahin so gut wie nichts. Im Spiel hält **F4** die
 Lichter an und setzt sie fort.
 
 ## Gut zu wissen
