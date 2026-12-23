@@ -32,6 +32,8 @@ pub trait Bridge: Send + Sync {
     /// Remembers what these lights are like, under the name of a place.
     fn remember(&self, place: &str, lights: &[String]) -> Result<(), String>;
     fn restore(&self, place: &str) -> Result<(), String>;
+    /// Drops what is remembered: it cannot be put back any more.
+    fn drop_remembered(&self) {}
     /// A level of 0 is off. `effect`: one the lamps play by themselves, instead of the colour. `stop`: they play one now.
     fn set(&self, lights: &[String], look: &Look, effect: Option<&str>, stop: bool) -> Result<(), String>;
     fn off(&self, light: &str) -> Result<bool, String>;
@@ -225,6 +227,11 @@ impl Hand {
     }
 
     fn recover(&mut self, stopped: &dyn Fn() -> bool) {
+        if !self.bridge.ready() {
+            // Signed out since: nobody can put these back, and trying would only hold up everything after it
+            self.bridge.drop_remembered();
+            return self.mark();
+        }
         let text = std::fs::read_to_string(self.store.folder.join(self.bridge.marker())).unwrap_or_default();
         self.held = PLACES.into_iter().filter(|p| text.split_whitespace().any(|t| t == *p)).collect();
         let failed: Vec<_> = self.held.clone().into_iter().filter(|p| stopped() || self.release(p).is_err()).collect();
@@ -328,11 +335,9 @@ impl Hand {
 
     fn run(&mut self, s: &Shared) {
         let start = Instant::now();
-        if self.bridge.ready() {
-            self.recover(&|| s.switch.stopped());
-            if !s.switch.stopped() {
-                self.learn_effects();
-            }
+        self.recover(&|| s.switch.stopped());
+        if self.bridge.ready() && !s.switch.stopped() {
+            self.learn_effects();
         }
         let (mut free_at, mut next_check) = (0.0, 10.0);
         while !s.switch.stopped() {

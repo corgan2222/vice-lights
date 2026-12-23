@@ -5,6 +5,9 @@
 - New: your game's values in Home Assistant, through the integration PS Export Bridge 0.10.0 or newer: progress on the 100 % list, play time and money, and while you play wanted level, health, speed, weather and more. After the sign-in the mod looks whether the integration is there and asks once. Without a yes nothing is sent. If you also play on a PS5, both fill the same sensors. The switch is on the page "Room".
 - New effects: "Engine damage", "In the air" and "Big jump", each with its own switch, places and strength.
 - While the pause menu is open the lamps go back to how they were.
+- Disconnecting the Hue bridge or signing out of Home Assistant while the lamps play gives them back first. They used to keep the colour of the effect.
+- Lamps of a bridge that is no longer connected do not hold up the end of the game any more: closed programs start again about 6 seconds sooner.
+- The mod notes the moment the game's window closes at once, so the next start can tell in the log how the last game ended.
 
 ## 0.9.32
 
