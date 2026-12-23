@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vice Lights</title>
+<style>
+  :root {
+    --bg: #0f0b14; --panel: #191320; --line: #2c2336; --text: #f3eef7; --soft: #a99db6;
+    --pink: #ff4f9a; --cyan: #35d6e6; --good: #4fd68a; --warn: #ffb347; --bad: #ff6464;
+    --r: 14px; font-family: "Segoe UI", system-ui, sans-serif; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.45; }
+  header { position: sticky; top: 0; z-index: 5; background: #0f0b14ee; backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line); }
+  .bar { max-width: 980px; margin: auto; padding: 14px 20px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: .5px;
+    background: linear-gradient(90deg, var(--pink), var(--cyan)); -webkit-background-clip: text; color: transparent; }
+  h1 small { font-size: 12px; color: var(--soft); -webkit-text-fill-color: var(--soft); margin-left: 8px; }
+  nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+  nav a { color: var(--soft); text-decoration: none; padding: 6px 10px; border-radius: 8px; }
+  nav a:hover { color: var(--text); background: var(--panel); }
+  main { max-width: 980px; margin: auto; padding: 20px; display: grid; gap: 18px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 20px 22px; scroll-margin-top: 130px; }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  p { margin: 6px 0; } .soft { color: var(--soft); } .small { font-size: 13px; }
+  .row { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; }
+  .row > .grow { flex: 1; min-width: 0; }
+  .row b { font-weight: 600; } .row small { display: block; color: var(--soft); }
+  button, select, input[type=text], input[type=password] { font: inherit; color: var(--text); background: #241b2e;
+    border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; }
+  button { cursor: pointer; } button:hover { border-color: var(--soft); }
+  button.main { background: var(--pink); border-color: var(--pink); color: #1a0b12; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  input[type=text], input[type=password] { width: 100%; }
+  input[type=range] { accent-color: var(--pink); width: 170px; }
+  .switch { appearance: none; width: 42px; height: 24px; border-radius: 12px; background: #3a2f47; position: relative;
+    cursor: pointer; flex: none; transition: background .15s; margin: 0; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; transition: left .15s; }
+  .switch:checked { background: var(--pink); } .switch:checked::after { left: 21px; }
+  .switch:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--soft); flex: none; }
+  .dot.good { background: var(--good); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); }
+  .tag { font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--soft); white-space: nowrap; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 28px; }
+  .note { border: 1px solid var(--warn); color: var(--warn); border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
+  .note.bad { border-color: var(--bad); color: var(--bad); }
+  #status { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  form.inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  form.inline input { flex: 1; min-width: 220px; }
+  details { margin-top: 8px; } summary { cursor: pointer; color: var(--soft); }
+  #toast { position: fixed; bottom: 20px; left: 50%; translate: -50% 0; background: #2a1620; border: 1px solid var(--bad);
+    color: #ffd0d0; padding: 10px 16px; border-radius: 10px; max-width: 90vw; display: none; z-index: 9; }
+  .ico { width: 26px; height: 26px; flex: none; color: #5d5169; transition: color .3s; }
+  .ico.lit { filter: drop-shadow(0 0 5px currentColor); }
+  .group { margin: 30px 0 6px; padding: 0 0 8px 12px; font-size: 16px; font-weight: 700; color: var(--text); border-bottom: 1px solid var(--line); position: relative; }
+  .group::before { content: ""; position: absolute; left: 0; top: 3px; height: 17px; width: 4px; border-radius: 2px; background: linear-gradient(var(--pink), var(--cyan)); }
+  .group small { display: block; font-size: 13px; font-weight: 400; color: var(--soft); }
+  .effect { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); }
+  .effect small { display: block; color: var(--soft); font-size: 13px; }
+  .effect .where { grid-column: 1 / -1; display: flex; gap: 5px; flex-wrap: wrap; }
+  .grid > :first-child, .grid > :nth-child(2):not(.single) { border-top: 0; }
+  .at { font: inherit; font-size: 12px; line-height: 1.5; padding: 2px 10px; border-radius: 99px; border: 1px solid transparent; background: #3d2f4d; color: var(--text); transition: background .25s, color .25s; }
+  .at.off { background: none; border-color: var(--line); color: var(--soft); }
+  .at.none:not(.off) { background: none; border: 1px dashed #6d5b80; color: var(--text); }
+  button.at { cursor: pointer; min-height: 26px; } button.at:hover { border-color: var(--pink); }
+  .steps { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0; padding: 0; font-size: 13px; color: var(--soft); counter-reset: s; }
+  .steps li::before { counter-increment: s; content: counter(s); display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 7px; border-radius: 50%; border: 1px solid var(--line); }
+  .steps li.done::before { content: "✓"; background: var(--good); border-color: var(--good); color: #06180d; } .steps li.now { color: var(--text); font-weight: 600; } .steps li.now::before { background: var(--pink); border-color: var(--pink); color: #1a0b12; }
+  .step { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 10px 0; }
+  .source { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex: none; }
+  .source button { border: 0; border-radius: 0; background: none; padding: 7px 14px; } .source button[aria-pressed=true] { background: var(--pink); color: #1a0b12; font-weight: 600; }
+  .row.quiet b, .row.quiet .ico { opacity: .5; }
+  button.keycap { min-width: 132px; font-weight: 600; letter-spacing: .02em; border-color: var(--soft); } button.keycap.on { background: var(--cyan); border-color: var(--cyan); color: #06181b; }
+  button.try { padding: 4px 12px; font-size: 13px; } button.try.on { background: var(--cyan); border-color: var(--cyan); color: #06181b; font-weight: 600; }
+  #now { max-width: 980px; margin: auto; padding: 0 20px 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+  #now b { margin-right: 4px; } #now button { margin-left: auto; padding: 4px 14px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--soft); }
+  .group + .row, .group + .row[hidden] + .row { border-top: 0; }
+  .note.calm { border-color: var(--line); color: var(--soft); }
+  #live { margin-top: 16px; display: grid; gap: 10px; }
+  #live h3 { margin: 0; font-size: 21px; } #live p { margin: 0; }
+  #picture { width: min(100%, 440px); aspect-ratio: 16 / 9; margin: 4px auto 14px; border-radius: 12px; background-size: 100% 100%; border: 1px solid var(--line); display: grid; place-items: end start; transition: box-shadow .3s; }
+  #picture span { margin: 8px 10px; padding: 2px 9px; border-radius: 8px; background: #0009; color: #fff; font-size: 12px; }
+  #stage { display: grid; grid-template-columns: 1fr 1.3fr 1fr; grid-template-areas: "sky sky sky" "left tv right" "floor floor floor"; gap: 6px; }
+  #stage div { border-radius: 10px; padding: 9px 12px; min-height: 48px; background: #241b2e; transition: background .35s, color .35s; font-size: 13px; }
+  #stage b, #stage small { display: block; } #stage small { opacity: .85; }
+  #stage .tv { grid-area: tv; background: #0b0810; border: 1px solid var(--line); color: var(--soft); min-height: 84px; display: grid; place-items: center; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { display: flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px 3px 6px; font-size: 13px; }
+  #bands { display: flex; gap: 4px; align-items: end; height: 44px; }
+  #bands i { flex: 1; background: linear-gradient(var(--cyan), var(--pink)); border-radius: 3px 3px 0 0; min-height: 2px; transition: height .12s; }
+  #plan { position: relative; aspect-ratio: 16 / 9; max-height: 420px; width: 100%; border: 1px solid var(--line); border-radius: 12px; background: #120d18; margin: 12px 0 0; touch-action: none; overflow: hidden; }
+  #plan .zone { position: absolute; border: 1px dashed var(--line); color: var(--soft); font-size: 12px; padding: 4px 8px; }
+  #plan .tv { position: absolute; left: 32%; top: 34%; width: 36%; height: 32%; border-radius: 8px; background: #0b0810; border: 1px solid var(--soft); color: var(--soft); font-size: 12px; display: grid; place-items: center; }
+  #tray { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; min-height: 58px; border: 1px dashed var(--line); border-radius: 12px; margin: 6px 0 12px; padding: 6px 10px; color: var(--soft); font-size: 12px; }
+  .lamp { display: grid; justify-items: center; cursor: grab; user-select: none; font-size: 11px; color: var(--text); background: none; border: 0; padding: 2px 4px; touch-action: none; max-width: 110px; }
+  .lamp span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100px; background: #120d18cc; border-radius: 4px; padding: 0 3px; }
+  #plan .lamp { position: absolute; translate: -50% -50%; }
+  .lamp.drag { position: fixed; translate: -50% -50%; z-index: 8; cursor: grabbing; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <h1>Vice Lights <small id="version"></small></h1>
+  <nav>
+    <a href="#game" data-t>Game</a><a href="#pc" data-t>PC lights</a><a href="#room" data-t>Room</a>
+    <a href="#effects" data-t>Effects</a><a href="#more" data-t>More</a>
+  </nav>
+  <select id="language" aria-label="Language"><option value="auto">Auto</option><option value="en">English</option><option value="de">Deutsch</option></select>
+</div>
+<div id="now" hidden><span class="dot good"></span><b id="now-title"></b><span class="chips" id="now-places"></span><button id="now-stop" data-t>Stop</button></div></header>
+<main>
+  <section>
+    <div id="status"><span class="dot" id="status-dot"></span><b id="status-text"></b><span class="soft" id="status-more"></span>
+      <span style="flex:1"></span>
+      <label class="row" style="border:0;padding:0"><span data-t>Lights on</span><input type="checkbox" class="switch" data-fx="enabled"></label>
+    </div>
+    <div id="live" hidden>
+      <h3 id="live-title"></h3><p class="soft" id="live-note"></p>
+      <div id="picture" hidden><span></span></div>
+      <div class="chips" id="pictures-live" style="justify-content:center;margin-bottom:14px" hidden></div>
+      <div id="stage"></div>
+      <div id="bands" hidden></div>
+      <div class="chips" id="live-pc"></div>
+    </div>
+  </section>
+
+  <section id="game">
+    <h2 data-t>Game</h2>
+    <p class="soft" data-t data-game="Vice Lights is running in your game, and this page comes from there. What you change here counts at once and is kept. The page ends with the game.">Vice Lights runs inside the game, as a mod for VISE or ViceHook. One click puts it into your runner.</p>
+    <p class="note" id="gone" data-t hidden>The game does not answer. If it was closed, this page is over: open it again from the menu in the game.</p>
+    <div id="runners" data-exe></div>
+    <details data-exe><summary data-t>My runner is not listed</summary>
+      <form class="inline" id="add-folder"><input type="text" name="folder" data-p="Folder with vodka.exe or larp.exe"><button data-t>Add</button></form>
+    </details>
+  </section>
+
+  <section id="pc">
+    <h2 data-t>PC lights</h2>
+    <p class="soft" data-t>Keyboard, mouse, memory, fans, strips and a PS5 controller. Found by themselves.</p>
+    <div class="row"><div class="grow"><b data-t>Control the lights through</b><small data-t>iCUE: Corsair devices. OpenRGB: most brands, it must run with its SDK server switched on. With both, a device they share is left to iCUE.</small></div>
+      <div class="source" role="group" aria-label="iCUE, OpenRGB"><button data-source="icue">iCUE</button><button data-source="openrgb">OpenRGB</button><button data-source="both" data-t>both</button></div></div>
+    <div class="row"><div class="grow"><b data-t>Razer Chroma (experimental)</b><small data-t>Razer keyboards, mice, mousepads, headsets and keypads through Razer Synapse, which stays open. Synapse does not say which devices you have, so all kinds are listed. Not tried on real Razer devices yet: if something looks wrong, switch it off and use OpenRGB.</small></div><input type="checkbox" class="switch" data-dev="chroma" aria-label="Razer Chroma"></div>
+    <div class="row" id="openrgb-row"><div class="grow"><b data-t>Start OpenRGB by itself</b><small id="openrgb-exe"></small></div><button id="openrgb-forget" data-t>Do not start it</button><a id="openrgb-site" href="https://openrgb.org" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">openrgb.org</a><button id="openrgb-search" data-t>Look for it</button><button id="openrgb-pick"></button><button id="openrgb-get" class="main"></button></div>
+    <div class="row" id="dark-row"><div class="grow"><b data-t>Find a device</b><small data-t>"Test" at a device lights only that one, all others go dark. With "All off" it stays dark between the tests as well.</small></div><button id="dark"></button></div>
+    <div id="tools"></div>
+    <div id="devices"></div>
+    <h3 class="group"><span data-t>How they look</span></h3>
+    <div class="row" id="ambient-row"><div class="grow"><b data-t>While nothing happens, the PC's lights show</b><small data-t>This sets "PC" for all effects under "The world around you" at once. You can choose each one there as well.</small></div><select id="ambient" aria-label="PC lights"><option value="" data-t>their own colours, as set in iCUE or OpenRGB</option><option value="1" data-t>the mood of the game: time of day, radio, speed, rain</option><option value="mixed" data-t hidden>only some effects, as chosen below</option></select></div>
+    <div class="row"><div class="grow"><b data-t>Use every single light</b><small data-t>Patterns that move across the keyboard and the strips. Off: plain, full colours.</small></div><input type="checkbox" class="switch" data-fx="gradient"></div>
+    <div class="row"><div class="grow"></div><button id="scan" data-t>Look again</button></div>
+  </section>
+
+  <section id="room">
+    <h2 data-t>Room</h2>
+    <p class="soft" data-t>Lights in your room. Vice Lights remembers how they were and puts them back when you stop playing.</p>
+    <div class="row"><div class="grow"><b data-t>Control the lights through</b><small data-t>Only one way is used at a time, so that two never control the same lamp. Your choice of lights is kept for each.</small></div>
+      <div class="source" role="group" aria-label="Home Assistant, Philips Hue"><button data-room="ha">Home Assistant</button><button data-room="hue">Philips Hue</button></div></div>
+    <ol class="steps" id="steps"></ol>
+    <div id="hue-out" hidden>
+      <div class="step"><b data-t>1. Find your Hue bridge</b>
+        <p class="soft small" data-t>The bridge must be in the same network as this PC.</p>
+        <div id="hue-bridges"></div>
+        <form class="inline" id="hue-form"><button type="button" id="hue-find" class="main"></button><input type="text" name="ip" data-p="or type its address, e.g. 192.168.1.20"><button data-t>Use this address</button></form>
+      </div>
+      <div class="step" id="hue-press" hidden><b data-t>2. Press the round button on the bridge</b>
+        <p class="soft small" data-t>That allows Vice Lights to control your lights. It connects by itself as soon as you pressed it.</p>
+        <p id="hue-wait"></p><button id="hue-cancel" data-t>Cancel</button>
+      </div>
+    </div>
+    <div id="ha-out">
+      <form class="inline" id="ha-form"><input type="text" name="url" data-p="Address of Home Assistant, e.g. http://homeassistant.local:8123"><button class="main" data-t>Sign in with Home Assistant</button><button type="button" id="ha-find" data-t>Find it</button></form>
+      <p class="soft small" data-t>You sign in on Home Assistant's own page. This mod never sees your password.</p>
+      <details><summary data-t>Use a long-lived access token instead</summary>
+        <form class="inline" id="token-form"><input type="password" name="token" autocomplete="off" data-p="Token from your Home Assistant profile, under Security"><button data-t>Connect</button></form>
+      </details>
+    </div>
+    <div id="ha-in" hidden>
+      <div class="row"><span class="dot good"></span><div class="grow"><b id="room-title"></b><small id="ha-url"></small></div><button id="pick" class="main" data-t>Choose lights</button><button id="sign-out"></button></div>
+      <div class="row"><div class="grow"><b data-t>Use the lights of the room</b><small data-t>Off: only the PC's lights take part. Your choice of lights is kept.</small></div><input type="checkbox" class="switch" data-fx="room"></div>
+      <div id="picker" hidden>
+        <p data-t>Tick the lights Vice Lights may use. It never touches or lists any other.</p>
+        <form class="inline" onsubmit="return false"><input type="text" id="pick-filter" data-p="Search by name or room"><label><input type="checkbox" id="all-lights"> <span data-t>Also list lights without colour</span></label></form>
+        <div id="pick-list"></div>
+        <div class="row"><div class="grow soft" id="pick-count"></div><button id="pick-done" class="main" data-t>Done</button></div>
+      </div>
+      <p id="place-hint" data-t>Drag each light to where it is in your room, seen from your chair. A place can have several lights, and a place may stay empty.</p>
+      <div id="plan"></div>
+      <div id="tray"></div>
+      <div id="lights"></div>
+    </div>
+    <p class="note bad" id="ha-problem" hidden></p>
+    <div id="values"></div>
+  </section>
+
+  <section id="effects">
+    <h2 data-t>Effects</h2>
+    <p class="soft" data-t>The fields under an effect are where it plays. Click one to add or remove that place. "Test" plays the effect over and over, until you stop it or test another one.</p>
+    <p class="legend"><span><span class="at" data-t>Ceiling</span> <span data-t>plays here</span></span><span><span class="at off" data-t>Ceiling</span> <span data-t>does not play here</span></span><span><span class="at none" data-t>Ceiling</span> <span data-t>chosen, but you have no light there</span></span></p>
+    <p class="note calm" id="only" hidden></p>
+    <div class="row"><div class="grow"><b data-t>Say in the game what the lights follow</b><small data-t>A short word on the screen when the lights turn to the music, to the screen or back to the game's world.</small></div><input type="checkbox" class="switch" data-fx="announce"></div>
+    <div class="row"><div class="grow"><b data-t>No flashes</b><small data-t>Slow fades instead of flashes: no lightning, no hit flash, police lights fade slowly.</small></div><input type="checkbox" class="switch" data-fx="calm"></div>
+    <h3 class="group"><span data-t>Brightness</span></h3>
+    <div class="row" data-needs="room"><div class="grow"><b data-t>Room, everything</b></div><input type="range" min="10" max="100" step="5" data-fx="room_brightness" aria-label="Room, everything"><span class="tag" data-show="room_brightness" data-unit="%"></span></div>
+    <div class="row" data-needs="pc"><div class="grow"><b data-t>PC, everything</b></div><input type="range" min="5" max="100" step="5" data-fx="pc_brightness" aria-label="PC, everything"><span class="tag" data-show="pc_brightness" data-unit="%"></span></div>
+    <div class="row"><div class="grow"><b data-t>While nothing happens</b><small data-t>Time of day, radio, speed, water and the like. Police, hits and the other events stay bright.</small></div><input type="range" min="5" max="100" step="5" data-fx="normal_brightness" aria-label="While nothing happens"><span class="tag" data-show="normal_brightness" data-unit="%"></span></div>
+    <div class="row"><div class="grow"><b data-t>Ambilight</b></div><input type="range" min="5" max="100" step="5" data-fx="ambilight_brightness" aria-label="Ambilight"><span class="tag" data-show="ambilight_brightness" data-unit="%"></span></div>
+    <h3 class="group"><span data-t>What happens to you</span></h3>
+    <div class="grid" id="fx-alerts"></div>
+    <div class="row"><div class="grow"><b data-t>Shots: strength</b></div><input type="range" min="5" max="100" step="5" data-fx="shots_strength" aria-label="Shots: strength"><span class="tag" data-show="shots_strength" data-unit="%"></span></div>
+    <div class="row"><div class="grow"><b data-t>Explosions: strength</b></div><input type="range" min="5" max="100" step="5" data-fx="blasts_strength" aria-label="Explosions: strength"><span class="tag" data-show="blasts_strength" data-unit="%"></span></div>
+    <div class="row"><div class="grow"><b data-t>Low health starts below</b></div><input type="range" min="10" max="60" step="5" data-fx="low_health_percent" aria-label="Low health starts below"><span class="tag" data-show="low_health_percent" data-unit="%"></span></div>
+    <div class="row" data-needs="room"><div class="grow"><b data-t>Police lights in the room change every</b><small data-t>Never faster than 0.4 seconds.</small></div><input type="range" min="0.4" max="1.5" step="0.1" data-fx="police_seconds" aria-label="Police lights in the room change every"><span class="tag" data-show="police_seconds" data-unit=" s"></span></div>
+    <h3 class="group"><span data-t>The world around you</span></h3>
+    <div class="grid" id="fx-world"></div>
+    <div class="row"><div class="grow"><b data-t>Speedometer is red at</b></div><input type="range" min="80" max="320" step="10" data-fx="top_speed" aria-label="Speedometer is red at"><span class="tag" data-show="top_speed" data-unit=" km/h"></span></div>
+    <h3 class="group"><span data-t>Music</span><small data-t>Music turns your lights into an equalizer. In the game the menu switches it on and off.</small></h3>
+    <div class="grid" id="fx-sound"></div>
+    <div class="row"><div class="grow"><b data-t>Try it with your own music</b><small data-t data-game="A minute with whatever this PC plays right now, instead of what happens in the game. Play some music first.">A minute with whatever this PC plays right now, without the game. Play some music first.</small></div><button id="try-sound"></button></div>
+    <p class="note" id="sound-problem" hidden></p>
+    <h3 class="group"><span data-t>Screen</span><small data-t>The lights show the colours at the edges of your screen. In the game the menu switches it on and off.</small></h3>
+    <div class="grid" id="fx-screen"></div>
+    <div class="row" style="border:0;padding-bottom:0"><div class="grow"><b data-t>Try it with pictures</b><small data-t>Moving pictures in place of your screen, with a preview at the top of this page. "Orbit" and "Sides" show whether every lamp sits at the right edge. "Test" above takes your real screen.</small></div></div>
+    <div class="chips" id="pictures" style="margin:8px 0 14px"></div>
+    <div class="row"><div class="grow"><b data-t>Which screen</b><small data-t>The screen the game runs on.</small></div><select id="which-screen" data-fx="ambilight_screen" aria-label="Which screen"></select></div>
+    <p class="note" id="screen-problem" hidden></p>
+  </section>
+
+  <section id="more">
+    <h2 data-t>More</h2>
+    <div class="row"><div class="grow"><b data-t>Tour</b><small data-t data-game="Plays every effect once, about two minutes, instead of what happens in the game. Your lights follow the game again after it, or soon after you close this page.">Plays every effect once, about two minutes, without the game. Good for trying your lights.</small></div><button id="tour" class="main"></button></div>
+    <h3 class="group" id="bench-head"><span data-t>Measurements from the game</span><small data-t>From the menu's Debug page. Each one names the mods that were loaded, so two can be compared: switch a mod off, play, measure again.</small></h3>
+    <div id="bench"></div>
+    <h3 class="group"><span data-t>Menu in the game</span></h3>
+    <div class="row"><div class="grow"><b data-t>Show the menu in the game</b><small data-t>Off: its key does nothing.</small></div><input type="checkbox" class="switch" id="menu-on" aria-label="Menu"></div>
+    <p class="soft" data-t>Click the key below and press the new one, also together with Ctrl, Shift or Alt, such as Alt+F1. Esc leaves it as it is.</p>
+    <div class="row"><div class="grow"><b data-t>Key of the menu</b><small data-t>Opens a menu over the game where every effect can be switched. The arrow keys choose and change, Enter switches, Backspace closes it.</small></div><button class="keycap" data-key="menu_key" aria-label="Menu"></button><button class="try" data-nokey="menu_key" data-t>No key</button></div>
+    <div class="row"><div class="grow"><b data-t>Menu with the controller</b><small data-t>The buttons that open and close the menu when pressed together. In the menu the D-pad chooses and changes, A switches, B closes.</small></div><select id="menu-pad" aria-label="Controller"><option value="ls+rs" data-t>Both sticks pressed (L3 + R3)</option><option value="rb+ls">RB + L3</option><option value="lb+rb+down" data-t>LB + RB + D-pad down</option><option value="none" data-t>No button</option></select></div>
+  </section>
+</main>
+<div id="toast" role="alert"></div>
+<script>
+const KEY = "__KEY__";
+const DE = {
+  "Game": "Spiel", "PC lights": "PC-Beleuchtung", "Room": "Raum", "Effects": "Effekte", "More": "Mehr", "Lights on": "Lichter an",
+  "Vice Lights runs inside the game, as a mod for VISE or ViceHook. One click puts it into your runner.": "Vice Lights läuft im Spiel, als Mod für VISE oder ViceHook. Ein Klick legt ihn in deinen Runner.",
+  "Vice Lights is running in your game, and this page comes from there. What you change here counts at once and is kept. The page ends with the game.": "Vice Lights läuft in deinem Spiel, und diese Seite kommt von dort. Was du hier änderst, gilt sofort und bleibt gespeichert. Mit dem Spiel endet auch die Seite.",
+  "The game does not answer. If it was closed, this page is over: open it again from the menu in the game.": "Das Spiel antwortet nicht. Falls es beendet wurde, ist diese Seite zu Ende: Öffne sie im Spiel wieder über das Menü.",
+  "Plays every effect once, about two minutes, instead of what happens in the game. Your lights follow the game again after it, or soon after you close this page.": "Spielt jeden Effekt einmal ab, etwa zwei Minuten, anstelle dessen, was im Spiel passiert. Danach folgen deine Lichter wieder dem Spiel, auch kurz nachdem du diese Seite schließt.",
+  "A minute with whatever this PC plays right now, instead of what happens in the game. Play some music first.": "Eine Minute mit dem, was dieser PC gerade abspielt, anstelle dessen, was im Spiel passiert. Mach vorher Musik an.",
+  "Only the program ViceLights.exe can do this.": "Das kann nur das Programm ViceLights.exe.",
+  "My runner is not listed": "Mein Runner fehlt in der Liste", "Add": "Hinzufügen",
+  "Folder with vodka.exe or larp.exe": "Ordner mit vodka.exe oder larp.exe",
+  "Keyboard, mouse, memory, fans, strips and a PS5 controller. Found by themselves.": "Tastatur, Maus, Arbeitsspeicher, Lüfter, Streifen und ein PS5-Controller. Werden von selbst gefunden.",
+  "Corsair devices. iCUE must run, with SDK control allowed in its settings.": "Corsair-Geräte. iCUE muss laufen, und in seinen Einstellungen muss die SDK-Steuerung erlaubt sein.",
+  "Most other brands. OpenRGB must run with its SDK server switched on.": "Die meisten anderen Marken. OpenRGB muss laufen, mit eingeschaltetem SDK-Server.",
+  "Look again": "Neu suchen",
+  "Address of Home Assistant, e.g. http://homeassistant.local:8123": "Adresse von Home Assistant, z. B. http://homeassistant.local:8123",
+  "Sign in with Home Assistant": "Bei Home Assistant anmelden", "Find it": "Suchen",
+  "You sign in on Home Assistant's own page. This mod never sees your password.": "Du meldest dich auf der Seite von Home Assistant selbst an. Der Mod sieht dein Passwort nie.",
+  "Shall your game values appear in Home Assistant?": "Sollen deine Spielwerte in Home Assistant erscheinen?",
+  "Sent while you play, and only to your own Home Assistant: your progress in the 100 % list, play time and money, wanted level, health, who you play, speed, height and engine of the vehicle, weather and time in the game. They become sensors for dashboards and automations. If you also play on a PS5, both fill the same ones.": "Gesendet wird, während du spielst, und nur an dein eigenes Home Assistant: dein Fortschritt in der 100-%-Liste, Spielzeit und Geld, Fahndungslevel, Gesundheit, wen du spielst, Tempo, Höhe und Motorzustand des Fahrzeugs, Wetter und Uhrzeit im Spiel. Daraus werden Sensoren für Dashboards und Automationen. Spielst du auch auf einer PS5, füllen beide dieselben.",
+  "Vice Lights sets up GTA VI there by itself.": "Vice Lights richtet GTA VI dort selbst ein.", "Yes": "Ja", "No": "Nein", "No, thanks": "Nein danke", "Take a look": "Ansehen",
+  "Your GTA VI progress in Home Assistant": "Dein GTA-VI-Fortschritt in Home Assistant", "GTA VI in Home Assistant": "GTA VI in Home Assistant",
+  "With the integration PS Export Bridge your progress and what happens in the game can be sensors in Home Assistant. It is free, also works without a PS5, and is not installed there yet.": "Mit der Integration PS Export Bridge können dein Fortschritt und das Geschehen im Spiel Sensoren in Home Assistant werden. Sie ist kostenlos, funktioniert auch ohne PS5 und ist dort noch nicht installiert.",
+  "PS Export Bridge in your Home Assistant is too old for this. Update it there first.": "PS Export Bridge in deinem Home Assistant ist dafür zu alt. Aktualisiere sie dort zuerst.",
+  "PS Export Bridge is not there yet. Home Assistant has to be restarted once after installing it.": "PS Export Bridge ist noch nicht da. Nach dem Installieren muss Home Assistant einmal neu gestartet werden.",
+  "PS Export Bridge is not installed in your Home Assistant.": "PS Export Bridge ist in deinem Home Assistant nicht installiert.",
+  "Your game values do not reach Home Assistant": "Deine Spielwerte kommen nicht in Home Assistant an", "PS Export Bridge is not installed there any more.": "PS Export Bridge ist dort nicht mehr installiert.", "Send nothing any more": "Nichts mehr senden",
+  "Home Assistant did not answer. Try again.": "Home Assistant hat nicht geantwortet. Versuch es noch einmal.", "Home Assistant did not add the integration.": "Home Assistant hat die Integration nicht hinzugefügt.",
+  "Your account in Home Assistant may not add integrations. Someone who may adds PS Export Bridge there and chooses GTA VI on a PC.": "Dein Konto in Home Assistant darf keine Integrationen hinzufügen. Jemand mit Administratorrechten fügt dort PS Export Bridge hinzu und wählt GTA VI auf einem PC.",
+  "Use a long-lived access token instead": "Stattdessen ein langlebiges Zugriffstoken nutzen",
+  "Token from your Home Assistant profile, under Security": "Token aus deinem Home-Assistant-Profil, unter Sicherheit", "Connect": "Verbinden",
+  "Signed in": "Angemeldet", "Reload lights": "Lichter neu laden", "Sign out": "Abmelden",
+  "Drag each light to where it is in your room, seen from your chair. A place can have several lights, and a place may stay empty.": "Zieh jedes Licht dorthin, wo es in deinem Raum ist, von deinem Stuhl aus gesehen. Ein Platz kann mehrere Lichter haben, und ein Platz darf leer bleiben.",
+  "Also list lights without colour": "Auch Lichter ohne Farbe anzeigen",
+  "No flashes": "Ohne Blitze", "Say in the game what the lights follow": "Im Spiel melden, wem die Lichter folgen", "A short word on the screen when the lights turn to the music, to the screen or back to the game's world.": "Eine kurze Meldung auf dem Bildschirm, wenn die Lichter zur Musik, zum Bildschirm oder zurück zur Spielwelt wechseln.",
+  "Slow fades instead of flashes: no lightning, no hit flash, police lights fade slowly.": "Langsame Übergänge statt Blitzen: keine Gewitterblitze, kein Trefferblitz, das Polizeilicht wechselt weich.",
+  "Low health starts below": "Wenig Gesundheit beginnt unter",
+  "Police lights in the room change every": "Polizeilicht im Raum wechselt alle", "Never faster than 0.4 seconds.": "Nie schneller als 0,4 Sekunden.",
+  "Speedometer is red at": "Tacho ist rot bei",
+  "Tour": "Rundgang", "Plays every effect once, about two minutes, without the game. Good for trying your lights.": "Spielt jeden Effekt einmal ab, etwa zwei Minuten, ohne das Spiel. Gut, um deine Lichter auszuprobieren.",
+  "The game is running and has the lights. Close it first.": "Das Spiel läuft und hat die Lichter. Beende es zuerst.",
+  "The game is running and uses the plugin. Close the game first.": "Das Spiel läuft und benutzt den Mod. Beende es zuerst.",
+  "Start the tour": "Rundgang starten", "Stop the tour": "Rundgang stoppen",
+  "Waiting for the game": "Wartet auf das Spiel", "The game is running": "Das Spiel läuft", "Paused in the game": "Im Spiel angehalten",
+  "Lights are off": "Lichter sind aus", "Tour:": "Rundgang:", "The mod is not installed yet": "Der Mod ist noch nicht installiert",
+  "Install": "Installieren", "Update": "Aktualisieren", "Installed": "Installiert", "Remove": "Entfernen",
+  "replaces {0}, which is kept in a backup folder": "ersetzt {0}; die alte Fassung bleibt in einem Sicherungsordner",
+  "No runner with VISE or ViceHook found. Install one of them first.": "Kein Runner mit VISE oder ViceHook gefunden. Installiere zuerst eines davon.",
+  "{0} lights": "{0} Lichter", "1 light": "1 Licht", "controlled through {0}": "gesteuert über {0}", "Looking for devices…": "Suche Geräte …",
+  "found, but not controllable yet": "gefunden, aber noch nicht steuerbar",
+  "Start iCUE and allow SDK control in its settings.": "Starte iCUE und erlaube in seinen Einstellungen die SDK-Steuerung.",
+  "Install OpenRGB and switch on its SDK server.": "Installiere OpenRGB und schalte seinen SDK-Server ein.",
+  "No controllable lights found on this PC.": "Auf diesem PC wurden keine steuerbaren Lichter gefunden.",
+  "Ceiling (sky)": "Decke (Himmel)", "Left of the screen": "Links vom Bildschirm", "Right of the screen": "Rechts vom Bildschirm", "Floor or desk": "Boden oder Schreibtisch",
+  "Not used": "Nicht benutzt", "Show": "Zeigen", "no colour": "ohne Farbe", "group": "Gruppe", "empty": "leer",
+  "No lights found.": "Keine Lichter gefunden.",
+  "Police": "Polizei", "Red and blue, faster with more stars": "Rot und Blau, schneller mit mehr Sternen",
+  "Low health": "Wenig Gesundheit", "A red heartbeat": "Ein roter Herzschlag", "Hit": "Treffer", "A short amber flash": "Ein kurzer bernsteinfarbener Blitz", "Shots": "Schüsse", "A short pale flash when you shoot": "Ein kurzer heller Blitz, wenn du schießt", "Explosions": "Explosionen", "A ball of fire when something explodes nearby": "Ein Feuerball, wenn in der Nähe etwas explodiert", "Shots: strength": "Schüsse: Stärke", "Explosions: strength": "Explosionen: Stärke",
+  "Character switch": "Figurenwechsel", "Teal and pink circle around each other, then Jason's teal or Lucia's pink fills the room": "Türkis und Pink umkreisen sich, dann füllt Jasons Türkis oder Lucias Pink den Raum",
+  "Cops lost": "Polizei abgehängt", "A green wave from the floor to the ceiling": "Eine grüne Welle vom Boden zur Decke",
+  "Wasted": "Wasted", "The room goes dark red": "Der Raum wird dunkelrot", "Money": "Geld", "Gold when your wallet grows": "Gold, wenn dein Geld mehr wird",
+  "Time of day": "Tageszeit", "The sky over Leonida on your ceiling": "Der Himmel über Leonida an deiner Decke",
+  "Neon nights": "Neonnächte", "Pink on the left, cyan on the right": "Pink links, Cyan rechts",
+  "Radio colours": "Radiofarben", "Every station has its own colours": "Jeder Sender hat eigene Farben",
+  "Speedometer": "Tacho", "The floor goes from teal to red as you speed up": "Der Boden wechselt beim Beschleunigen von Türkis zu Rot",
+  "Engine damage": "Motorschaden", "Amber, then deep red, the more your engine gives up. On the PC at both ends of every device": "Orange, dann tiefrot, je mehr der Motor aufgibt. Am PC an beiden Enden jedes Geräts",
+  "In the air": "In der Luft", "Sky blue with a parachute, or high up in a helicopter or a plane": "Himmelblau am Fallschirm oder weit oben im Hubschrauber oder Flugzeug",
+  "Big jump": "Großer Sprung", "Light rushes up while your car flies": "Licht schießt nach oben, solange dein Auto fliegt",
+  "Water": "Wasser", "Slow waves when you swim or dive": "Langsame Wellen beim Schwimmen und Tauchen",
+  "Focus": "Fokus", "Violet and gold while time slows down": "Violett und Gold, während die Zeit langsamer läuft",
+  "Fire": "Feuer", "Flickering when you burn": "Flackern, wenn du brennst",
+  "Rain": "Regen", "Rain, wind, snow": "Regen, Wind, Schnee", "Cooler and darker in the rain. Gusts in a storm, pale light and flakes in the snow": "Kühler und dunkler bei Regen. Böen bei Sturm, helles Licht und Flocken bei Schnee",
+  "Lightning": "Blitze", "Single flashes of the ceiling in heavy rain": "Einzelne Blitze an der Decke bei starkem Regen",
+  "Indoors": "Drinnen", "Warm light instead of the sky": "Warmes Licht statt Himmel",
+  "No Home Assistant found by itself. Type its address.": "Home Assistant wurde nicht von selbst gefunden. Gib die Adresse ein.",
+  "Language": "Sprache",
+  "Choose lights": "Lichter auswählen", "Done": "Fertig", "Search by name or room": "Nach Name oder Raum suchen",
+  "Tick the lights Vice Lights may use. It never touches or lists any other.": "Kreuze die Lichter an, die Vice Lights benutzen darf. Andere fasst es nie an und zeigt sie auch nicht.",
+  "{0} lights chosen": "{0} Lichter ausgewählt", "Music": "Musik",
+  "Sound mode": "Sound-Modus", "Music turns your lights into an equalizer: bass on the floor, treble on the ceiling": "Musik macht deine Lichter zum Equalizer: Bass am Boden, Höhen an der Decke",
+  "On the PC": "Am PC", "The equalizer on the PC's lights and the controller": "Der Equalizer auf der PC-Beleuchtung und dem Controller",
+  "In the room": "Im Raum", "The equalizer on the lights of the room": "Der Equalizer auf den Lichtern im Raum",
+  "PS5 controller": "PS5-Controller", "The light bar and the five small lights of a DualSense, on USB or Bluetooth.": "Die Lichtleiste und die fünf kleinen Lichter eines DualSense, per USB oder Bluetooth.",
+  "Which screen": "Welcher Bildschirm", "The screen the game runs on.": "Der Bildschirm, auf dem das Spiel läuft.",
+  "Brightness": "Helligkeit", "What happens to you": "Was dir passiert", "The world around you": "Die Welt um dich herum", "Screen": "Bildschirm",
+  "While nothing happens, the PC's lights show": "Solange nichts passiert, zeigt die PC-Beleuchtung",
+  "their own colours, as set in iCUE or OpenRGB": "ihre eigenen Farben, wie in iCUE oder OpenRGB eingestellt",
+  "This sets \"PC\" for all effects under \"The world around you\" at once. You can choose each one there as well.": "Das setzt „PC“ bei allen Effekten unter „Die Welt um dich herum“ auf einmal. Dort kannst du es auch einzeln wählen.",
+  "only some effects, as chosen below": "nur manche Effekte, wie unten gewählt",
+  "Use every single light": "Jedes Licht einzeln nutzen", "Patterns that move across the keyboard and the strips. Off: plain, full colours.": "Muster, die über Tastatur und Streifen wandern. Aus: einfache, volle Farben.",
+  "How they look": "Wie sie aussehen", "both": "beide", "Control the lights through": "Lichter steuern über",
+  "iCUE: Corsair devices. OpenRGB: most brands, it must run with its SDK server switched on. With both, a device they share is left to iCUE.": "iCUE: Corsair-Geräte. OpenRGB: die meisten Marken, es muss mit eingeschaltetem SDK-Server laufen. Bei „beide“ bleibt ein Gerät, das beide kennen, bei iCUE.",
+  "found twice, another way has it already": "doppelt gefunden, läuft schon über einen anderen Weg", "controlled by OpenRGB although another way has it too": "läuft über OpenRGB, obwohl ein anderer Weg es auch kennt",
+  "Razer Chroma (experimental)": "Razer Chroma (experimentell)",
+  "Razer keyboards, mice, mousepads, headsets and keypads through Razer Synapse, which stays open. Synapse does not say which devices you have, so all kinds are listed. Not tried on real Razer devices yet: if something looks wrong, switch it off and use OpenRGB.": "Tastaturen, Mäuse, Mauspads, Headsets und Keypads von Razer über Razer Synapse, das dabei offen bleibt. Synapse verrät nicht, welche Geräte du hast, deshalb stehen alle Arten in der Liste. Noch nicht an echten Razer-Geräten ausprobiert: Sieht etwas falsch aus, schalte es aus und nimm OpenRGB.",
+  "Razer Synapse does not answer. Is it open, with Chroma apps allowed in its settings?": "Razer Synapse antwortet nicht. Ist es offen, und sind Chroma-Apps in seinen Einstellungen erlaubt?",
+  "Found, but not controllable yet": "Gefunden, aber noch nicht steuerbar",
+  "The fields under an effect are where it plays. Click one to add or remove that place. \"Test\" plays the effect over and over, until you stop it or test another one.": "Die Felder unter einem Effekt sind die Orte, an denen er zu sehen ist. Klick auf ein Feld, um den Ort dazuzunehmen oder wegzulassen. „Testen“ spielt den Effekt immer wieder ab, bis du ihn stoppst oder einen anderen testest.",
+  "plays here": "ist hier zu sehen", "does not play here": "ist hier nicht zu sehen", "chosen, but you have no light there": "gewählt, du hast dort aber kein Licht",
+  "Equalizer": "Equalizer", "Bass on the floor, the two sides on the lamps, treble on the ceiling. The PC shows bars": "Bass am Boden, die beiden Seiten auf den Lampen, Höhen an der Decke. Der PC zeigt Balken",
+  "Each place shows the edge of the screen it is next to, the PC shows the whole picture": "Jeder Ort zeigt den Bildschirmrand, der ihm am nächsten ist, der PC das ganze Bild",
+  "Pink on the left, cyan on the right. At night in the game, from 19:30 to 6:30, while no radio plays": "Pink links, Cyan rechts. Nachts im Spiel, von 19:30 bis 6:30 Uhr, solange kein Radio läuft",
+  "The colour of the sky over Leonida, whenever nothing else plays": "Die Farbe des Himmels über Leonida, immer wenn nichts anderes läuft",
+  "When: with the radio": "Wann: beim Radio", "When: in clubs": "Wann: in Clubs",
+  "The connection was lost. Looking again.": "Die Verbindung ist abgerissen. Ich suche neu.", "iCUE does not answer. Is it open, with SDK control allowed in its settings?": "iCUE antwortet nicht. Ist es offen, und ist in seinen Einstellungen die SDK-Steuerung erlaubt?", "iCUE has no device with lights": "iCUE kennt kein Gerät mit Lichtern",
+  "No OpenRGB SDK server. Start OpenRGB and switch on its SDK server.": "Kein OpenRGB-SDK-Server gefunden. Starte OpenRGB und schalte seinen SDK-Server ein.",
+  "the mood of the game: time of day, radio, speed, rain": "die Stimmung im Spiel: Tageszeit, Radio, Tempo, Regen",
+  "Use the lights of the room": "Lichter im Raum benutzen", "Off: only the PC's lights take part. Your choice of lights is kept.": "Aus: Nur die PC-Beleuchtung macht mit. Deine Auswahl der Lichter bleibt erhalten.",
+  "Ceiling": "Decke", "Lamps": "Lampen", "Floor": "Boden", "PC": "PC", "Test": "Testen",
+  "Room, everything": "Raum, alles", "PC, everything": "PC, alles", "While nothing happens": "Solange nichts passiert",
+  "Time of day, radio, speed, water and the like. Police, hits and the other events stay bright.": "Tageszeit, Radio, Tempo, Wasser und Ähnliches. Polizei, Treffer und die anderen Ereignisse bleiben hell.",
+  "Music turns your lights into an equalizer. In the game the menu switches it on and off.": "Musik macht deine Lichter zum Equalizer. Im Spiel schaltet ihn das Menü ein und aus.",
+  "The lights show the colours at the edges of your screen. In the game the menu switches it on and off.": "Die Lichter zeigen die Farben an den Rändern deines Bildschirms. Im Spiel schaltet es das Menü ein und aus.",
+  "Try it with your own music": "Mit eigener Musik ausprobieren", "A minute with whatever this PC plays right now, without the game. Play some music first.": "Eine Minute mit dem, was dieser PC gerade abspielt, ohne das Spiel. Mach vorher Musik an.",
+  "Key of the menu": "Taste für das Menü",
+  "No key": "Keine Taste", "Pause": "Pause", "Scroll Lock": "Rollen", "Page Up": "Bild auf", "Page Down": "Bild ab", "Home": "Pos1", "End": "Ende", "Insert": "Einfg",
+  "\"No flashes\" is on, so this effect does not play.": "„Ohne Blitze“ ist an, deshalb wird dieser Effekt nicht gezeigt.",
+  "None of your lights shows this effect.": "Keines deiner Lichter zeigt diesen Effekt.",
+  "Only your PC's lights take part. Effects that only play in the room are not shown. You can add the room under \"Room\".": "Nur deine PC-Beleuchtung macht mit. Effekte, die es nur im Raum gibt, siehst du nicht. Den Raum kannst du unter „Raum“ dazunehmen.",
+  "Only the lights of your room take part. No light of the PC was found or switched on.": "Nur die Lichter im Raum machen mit. Von der PC-Beleuchtung ist nichts gefunden oder eingeschaltet.",
+  "No light takes part yet. Set up the PC's lights or the room first.": "Noch macht kein Licht mit. Richte zuerst die PC-Beleuchtung oder den Raum ein.",
+  "Lights in your room. Vice Lights remembers how they were and puts them back when you stop playing.": "Lichter in deinem Raum. Vice Lights merkt sich, wie sie waren, und stellt sie zurück, wenn du aufhörst zu spielen.",
+  "Only one way is used at a time, so that two never control the same lamp. Your choice of lights is kept for each.": "Es wird immer nur ein Weg benutzt, damit nie zwei dieselbe Lampe steuern. Deine Auswahl der Lichter bleibt für jeden erhalten.",
+  "1. Find your Hue bridge": "1. Hue-Bridge finden", "The bridge must be in the same network as this PC.": "Die Bridge muss im selben Netzwerk sein wie dieser PC.",
+  "Search": "Suchen", "Searching…": "Suche läuft …", "Use this address": "Diese Adresse nehmen", "or type its address, e.g. 192.168.1.20": "oder ihre Adresse eintippen, z. B. 192.168.1.20",
+  "2. Press the round button on the bridge": "2. Drück den runden Knopf auf der Bridge", "That allows Vice Lights to control your lights. It connects by itself as soon as you pressed it.": "Damit erlaubst du Vice Lights, deine Lichter zu steuern. Sobald du gedrückt hast, verbindet es sich von selbst.",
+  "Waiting for the button, {0} seconds left…": "Warte auf den Knopf, noch {0} Sekunden …", "Cancel": "Abbrechen", "The button was not pressed in time. Try again.": "Der Knopf wurde nicht rechtzeitig gedrückt. Versuch es noch einmal.",
+  "No bridge answered. Is it switched on and in the same network? You find its address in the Hue app under Settings, My Hue System.": "Keine Bridge hat geantwortet. Ist sie an und im selben Netzwerk? Ihre Adresse findest du in der Hue-App in den Einstellungen bei deinem Hue-System.",
+  "Connected to the bridge": "Mit der Bridge verbunden", "Disconnect": "Trennen", "Connect the bridge": "Bridge verbinden", "Sign in": "Anmelden", "Place them in your room": "Im Raum platzieren",
+  "Lights on each socket": "Lichter je Anschluss", "OpenRGB cannot tell how many lights are connected here. Only needed if you use OpenRGB without iCUE.": "OpenRGB erkennt nicht, wie viele Lichter hier angeschlossen sind. Nur nötig, wenn du OpenRGB ohne iCUE benutzt.",
+  "Start OpenRGB by itself": "OpenRGB selbst starten", "Do not start it": "Nicht starten", "Choose another": "Andere wählen", "Choose OpenRGB.exe": "OpenRGB.exe auswählen",
+  "is started in the background when it does not run": "wird im Hintergrund gestartet, wenn es nicht läuft",
+  "Show where OpenRGB.exe is, and it is started in the background, with its SDK server on, when it does not run.": "Zeig, wo OpenRGB.exe liegt. Läuft es nicht, wird es dann im Hintergrund gestartet, mit eingeschaltetem SDK-Server.",
+  "Download OpenRGB": "OpenRGB herunterladen", "Downloading…": "Wird geladen…",
+  "Do you not have it yet? The download takes the newest release from the OpenRGB project on codeberg.org, about 22 MB, unpacks it and starts it.": "Noch nicht da? Der Download holt die neueste Ausgabe vom OpenRGB-Projekt auf codeberg.org, etwa 22 MB, entpackt sie und startet sie.",
+  "iCUE is starting…": "iCUE startet…", "iCUE could not be started. Open it yourself.": "iCUE ließ sich nicht starten. Öffne es selbst.",
+  "OpenRGB is starting…": "OpenRGB startet…", "OpenRGB could not be started. Is it still installed?": "OpenRGB ließ sich nicht starten. Ist es noch installiert?",
+  "Look for it": "Danach suchen", "It is not started.": "Es wird nicht gestartet.",
+  "OpenRGB was not found on this PC. Install it from its own site, then look for it again: it is started in the background, with its SDK server on.": "OpenRGB wurde auf diesem PC nicht gefunden. Installiere es von seiner eigenen Seite und lass dann noch einmal danach suchen: Es wird im Hintergrund gestartet, mit eingeschaltetem SDK-Server.",
+  "This is not OpenRGB. Its program is called OpenRGB.exe.": "Das ist nicht OpenRGB. Das Programm heißt OpenRGB.exe.",
+  "Try it with pictures": "Mit Bildern ausprobieren",
+  "Moving pictures in place of your screen, with a preview at the top of this page. \"Orbit\" and \"Sides\" show whether every lamp sits at the right edge. \"Test\" above takes your real screen.": "Bewegte Bilder statt deines Bildschirms, mit Vorschau oben auf dieser Seite. „Umlauf“ und „Seiten“ zeigen, ob jede Lampe am richtigen Rand sitzt. „Testen“ darüber nimmt deinen echten Bildschirm.",
+  "Show: all in turn": "Show: alle nacheinander", "Orbit": "Umlauf", "Sides": "Seiten", "Rainbow": "Regenbogen", "Sunset": "Sonnenuntergang", "Night drive": "Nachtfahrt", "Ocean": "Meer", "Fire": "Feuer",
+  "One light circles the screen: top, right, bottom, left. Your lamps should light up in that order.": "Ein Licht läuft um den Bildschirm: oben, rechts, unten, links. Deine Lampen sollten in dieser Reihenfolge aufleuchten.",
+  "Left is red, right is blue, the top is green, the bottom is yellow. Every lamp should show the colour of its side.": "Links ist rot, rechts blau, oben grün, unten gelb. Jede Lampe sollte die Farbe ihrer Seite zeigen.",
+  "A rainbow turns around the screen.": "Ein Regenbogen dreht sich um den Bildschirm.", "Vice City in the evening: pink and orange sky over the water, and the sun wanders.": "Vice City am Abend: rosa und oranger Himmel über dem Wasser, und die Sonne wandert.",
+  "Pink and turquoise run across the screen.": "Pink und Türkis laufen über den Bildschirm.", "Street lamps come out of the middle and pass on both sides.": "Straßenlaternen kommen aus der Mitte und ziehen an beiden Seiten vorbei.",
+  "Blue and turquoise waves, brighter at the top.": "Blaue und türkise Wellen, oben heller.", "Flames rise from the bottom of the screen.": "Flammen steigen vom unteren Bildschirmrand auf.",
+  "Show the menu in the game": "Menü im Spiel anzeigen", "Off: its key does nothing.": "Aus: Seine Taste macht nichts.", "Press a key…": "Taste drücken…",
+  "Click the key below and press the new one, also together with Ctrl, Shift or Alt, such as Alt+F1. Esc leaves it as it is.": "Klick unten auf eine Taste und drück die neue, auch zusammen mit Strg, Umschalt oder Alt, zum Beispiel Alt+F1. Esc lässt sie, wie sie ist.",
+  "This key cannot be used. Take a letter, a number, F1 to F24, the number pad or one of Pause, Insert, Delete, Home, End, Page Up, Page Down, Scroll Lock.": "Diese Taste geht nicht. Nimm einen Buchstaben, eine Ziffer, F1 bis F24, den Ziffernblock oder Pause, Einfg, Entf, Pos1, Ende, Bild auf, Bild ab, Rollen.",
+  "Measurements from the game": "Messungen aus dem Spiel", "longest": "längste", "frames": "Bilder", "again": "nochmal", "usually": "üblich", "below": "unter", "yes": "ja", "no": "nein",
+  "every call in every frame": "Jede Abfrage in jedem Bild", "without PLAYER_PED_ID": "Ohne PLAYER_PED_ID", "no call at all": "Ganz ohne Abfragen",
+  "What ViceHook counts for its plugins, in a frame": "Was ViceHook für seine Plugins zählt, je Bild", "The other way to the player gives the same figure": "Der andere Weg zum Spieler liefert dieselbe Figur",
+  "From the menu's Debug page. Each one names the mods that were loaded, so two can be compared: switch a mod off, play, measure again.": "Von der Debug-Seite des Menüs. Jede nennt die geladenen Mods, so lassen sich zwei vergleichen: einen Mod ausschalten, spielen, neu messen.",
+  "Menu in the game": "Menü im Spiel", "Opens a menu over the game where every effect can be switched. The arrow keys choose and change, Enter switches, Backspace closes it.": "Öffnet über dem Spiel ein Menü, in dem sich jeder Effekt schalten lässt. Die Pfeiltasten wählen und ändern, Enter schaltet, die Rücktaste schließt es.",
+  "Menu with the controller": "Menü mit dem Controller", "The buttons that open and close the menu when pressed together. In the menu the D-pad chooses and changes, A switches, B closes.": "Die Tasten, die das Menü öffnen und schließen, wenn du sie zusammen drückst. Im Menü wählt und ändert das Steuerkreuz, A schaltet, B schließt.",
+  "Both sticks pressed (L3 + R3)": "Beide Sticks gedrückt (L3 + R3)", "LB + RB + D-pad down": "LB + RB + Steuerkreuz runter", "No button": "Keine Taste",
+  "Find a device": "Gerät finden", "\"Test\" at a device lights only that one, all others go dark. With \"All off\" it stays dark between the tests as well.": "„Testen“ bei einem Gerät lässt nur dieses leuchten, alle anderen gehen aus. Mit „Alle aus“ bleibt es auch zwischen den Tests dunkel.",
+  "All off": "Alle aus", "Lights back on": "Lichter wieder an", "all lights of the PC are off": "alle PC-Lichter sind aus",
+  "iCUE counted {0}.": "iCUE hat {0} gezählt.", "Use {0}": "{0} übernehmen",
+  "Only this device shows a rainbow, and a white light runs from its first to its last light.": "Nur dieses Gerät zeigt einen Regenbogen, und ein weißer Punkt läuft vom ersten bis zum letzten Licht.",
+  "{0} is running and controls lights as well.": "{0} läuft und steuert auch Lichter.",
+  "Its devices then do not show what Vice Lights sends. May it be closed while the game or this window is open, and started again after that? Its other functions, such as macros, rest meanwhile.": "Seine Geräte zeigen dann nicht, was Vice Lights schickt. Darf es beendet werden, solange das Spiel oder dieses Fenster offen ist, und danach wieder gestartet? Seine anderen Funktionen, zum Beispiel Makros, ruhen so lange.",
+  "Its devices then do not show what Vice Lights sends. May it be closed while the game runs, and started again after that? Its other functions, such as macros, rest meanwhile.": "Seine Geräte zeigen dann nicht, was Vice Lights schickt. Darf es beendet werden, solange das Spiel läuft, und danach wieder gestartet? Seine anderen Funktionen, zum Beispiel Makros, ruhen so lange.",
+  "Closed. It is started again when the game is closed.": "Beendet. Startet wieder, wenn das Spiel zu ist.",
+  "Yes, close and start it again": "Ja, beenden und danach wieder starten", "No, leave it running": "Nein, laufen lassen",
+  "Other programs that control lights": "Andere Programme, die Lichter steuern", "Close while playing": "Beim Spielen beenden",
+  "Closed. It is started again when the game and this window are closed.": "Beendet. Startet wieder, wenn das Spiel und dieses Fenster zu sind.",
+  "Is running and keeps its devices to itself.": "Läuft und behält seine Geräte für sich.", "Is running.": "Läuft.", "Is not running.": "Läuft nicht.",
+  "{0} could not be closed. If it runs as administrator, close it yourself.": "{0} ließ sich nicht beenden. Läuft es mit Administratorrechten, beende es selbst.",
+  "Main screen": "Hauptbildschirm", "Screen {0}": "Bildschirm {0}", "left of the main screen": "links vom Hauptbildschirm", "right of the main screen": "rechts vom Hauptbildschirm",
+  "above the main screen": "über dem Hauptbildschirm", "below the main screen": "unter dem Hauptbildschirm",
+  "Try it now": "Jetzt ausprobieren", "Stop": "Stoppen", "Test:": "Test:",
+  "Ambilight": "Ambilight", "The lights show the colours at the edges of your screen": "Die Lichter zeigen die Farben an den Rändern deines Bildschirms",
+  "The screen's colours on the PC's lights and the controller": "Die Farben des Bildschirms auf der PC-Beleuchtung und dem Controller",
+  "The screen's colours on the lights of the room": "Die Farben des Bildschirms auf den Lichtern im Raum",
+  "Equalizer test": "Equalizer-Test", "Ambilight test": "Ambilight-Test",
+  "Bass on the floor, the two stereo sides on the lamps, treble on the ceiling. The PC shows the bands from low to high. Stops by itself after a minute.": "Bass am Boden, die beiden Stereoseiten auf den Lampen, Höhen an der Decke. Der PC zeigt die Bänder von tief nach hoch. Endet nach einer Minute von selbst.",
+  "Every place shows the edge of the screen it sits at. Stops by itself after a minute.": "Jeder Platz zeigt den Bildschirmrand, an dem er sitzt. Endet nach einer Minute von selbst.",
+  "Your screen": "Dein Bildschirm", "no light here": "kein Licht hier", "its own light": "eigenes Licht", "Drag lights here that Vice Lights should leave alone.": "Zieh Lichter hierher, die Vice Lights in Ruhe lassen soll.",
+  "Midday": "Mittag", "Ceiling and floor show the sky at noon, the lamps a touch of pink and cyan.": "Decke und Boden zeigen den Himmel am Mittag, die Lampen einen Hauch Pink und Cyan.",
+  "Sunset in Vice City": "Sonnenuntergang in Vice City", "The ceiling turns orange, then pink.": "Die Decke wird orange, dann pink.",
+  "Neon night": "Neonnacht", "Dark blue ceiling, pink on the left, cyan on the right.": "Dunkelblaue Decke, Pink links, Cyan rechts.",
+  "Driving, radio on": "Fahren mit Radio", "The lamps take the station's two colours. The floor is the speedometer: teal means slow.": "Die Lampen nehmen die zwei Farben des Senders an. Der Boden ist der Tacho: Türkis heißt langsam.",
+  "Faster": "Schneller", "The floor goes from teal over yellow towards red.": "Der Boden wandert von Türkis über Gelb Richtung Rot.",
+  "Sound mode: the lights dance to the radio": "Sound-Modus: die Lichter tanzen zum Radio", "Bass on the floor, the two stereo sides on the lamps, treble on the ceiling. The PC shows the bands from low to high.": "Bass am Boden, die beiden Stereoseiten auf den Lampen, Höhen an der Decke. Der PC zeigt die Bänder von tief nach hoch.",
+  "Top speed, another station": "Höchsttempo, anderer Sender", "The floor is red. A new station brings new colours on the lamps.": "Der Boden ist rot. Ein neuer Sender bringt neue Farben auf die Lampen.",
+  "One star": "Ein Stern", "The two lamps and the PC swap red and blue, slowly.": "Die beiden Lampen und der PC wechseln langsam zwischen Rot und Blau.",
+  "Three stars: the ceiling joins in": "Drei Sterne: die Decke macht mit", "Faster now, and the ceiling flashes along.": "Jetzt schneller, und die Decke blinkt mit.",
+  "Five stars: the whole room": "Fünf Sterne: der ganze Raum", "Every place in the room is red or blue, the floor included.": "Jeder Platz im Raum ist rot oder blau, auch der Boden.",
+  "Cops lost: green wave": "Polizei abgehängt: grüne Welle", "Green runs from the floor over the lamps to the ceiling.": "Grün läuft vom Boden über die Lampen zur Decke.",
+  "Taking a hit": "Ein Treffer", "A short amber flash on the lamps and the PC.": "Ein kurzer bernsteinfarbener Blitz auf den Lampen und dem PC.",
+  "Low health: heartbeat": "Wenig Gesundheit: Herzschlag", "The lamps and the PC beat red like a heart. Ceiling and floor go dark red.": "Die Lampen und der PC schlagen rot wie ein Herz. Decke und Boden werden dunkelrot.",
+  "Better again": "Wieder besser", "Back to daylight.": "Zurück zum Tageslicht.",
+  "Gold on the lamps and the floor when your wallet grows.": "Gold auf den Lampen und dem Boden, wenn dein Geld mehr wird.",
+  "Swimming": "Schwimmen", "Slow turquoise waves through the whole room.": "Langsame türkise Wellen durch den ganzen Raum.",
+  "Under water": "Unter Wasser", "The waves get darker and deeper blue.": "Die Wellen werden dunkler und tiefblau.",
+  "Violet on ceiling and floor, gold on the lamps, while time slows down.": "Violett an Decke und Boden, Gold auf den Lampen, während die Zeit langsamer läuft.",
+  "On fire": "In Flammen", "Orange on ceiling and floor, the lamps flicker.": "Orange an Decke und Boden, die Lampen flackern.",
+  "Everything gets cooler and darker. In heavy rain the ceiling flashes now and then.": "Alles wird kühler und dunkler. Bei starkem Regen blitzt die Decke ab und zu.",
+  "Warm lamp light instead of the sky.": "Warmes Lampenlicht statt Himmel.",
+  "WASTED": "WASTED", "The room goes dark red and the ceiling sinks away.": "Der Raum wird dunkelrot, und die Decke versinkt.",
+  "With the radio": "Beim Radio", "While the radio plays in a vehicle": "Solange im Fahrzeug das Radio läuft",
+  "In clubs": "In Clubs", "Indoors, where music with a steady bass plays": "Drinnen, wo Musik mit durchgehendem Bass läuft",
+};
+const FX = {
+  "fx-alerts": [["police", "Police", "Red and blue, faster with more stars"], ["low_health", "Low health", "A red heartbeat"],
+    ["hit", "Hit", "A short amber flash"], ["shots", "Shots", "A short pale flash when you shoot"], ["blasts", "Explosions", "A ball of fire when something explodes nearby"], ["escaped", "Cops lost", "A green wave from the floor to the ceiling"],
+    ["dead", "Wasted", "The room goes dark red"], ["cash", "Money", "Gold when your wallet grows"],
+    ["character", "Character switch", "Teal and pink circle around each other, then Jason's teal or Lucia's pink fills the room"]],
+  "fx-world": [["sky", "Time of day", "The colour of the sky over Leonida, whenever nothing else plays"], ["neon", "Neon nights", "Pink on the left, cyan on the right. At night in the game, from 19:30 to 6:30, while no radio plays"],
+    ["radio", "Radio colours", "Every station has its own colours"], ["speed", "Speedometer", "The floor goes from teal to red as you speed up"],
+    ["damage", "Engine damage", "Amber, then deep red, the more your engine gives up. On the PC at both ends of every device"],
+    ["flying", "In the air", "Sky blue with a parachute, or high up in a helicopter or a plane"], ["jump", "Big jump", "Light rushes up while your car flies"],
+    ["water", "Water", "Slow waves when you swim or dive"], ["focus", "Focus", "Violet and gold while time slows down"],
+    ["fire", "Fire", "Flickering when you burn"],
+    ["rain", "Rain, wind, snow", "Cooler and darker in the rain. Gusts in a storm, pale light and flakes in the snow"],
+    ["lightning", "Lightning", "Single flashes of the ceiling in heavy rain"], ["interior", "Indoors", "Warm light instead of the sky"]],
+  "fx-sound": [["sound", "Equalizer", "Bass on the floor, the two sides on the lamps, treble on the ceiling. The PC shows bars"],
+    ["sound_radio", "When: with the radio", "While the radio plays in a vehicle"], ["sound_indoors", "When: in clubs", "Indoors, where music with a steady bass plays"]],
+  "fx-screen": [["ambilight", "Ambilight", "Each place shows the edge of the screen it is next to, the PC shows the whole picture"]],
+};
+// What each scene of the tour does, by its title
+const NOTES = {
+  "Midday": "Ceiling and floor show the sky at noon, the lamps a touch of pink and cyan.",
+  "Sunset in Vice City": "The ceiling turns orange, then pink.",
+  "Neon night": "Dark blue ceiling, pink on the left, cyan on the right.",
+  "Driving, radio on": "The lamps take the station's two colours. The floor is the speedometer: teal means slow.",
+  "Faster": "The floor goes from teal over yellow towards red.",
+  "Sound mode: the lights dance to the radio": "Bass on the floor, the two stereo sides on the lamps, treble on the ceiling. The PC shows the bands from low to high.",
+  "Top speed, another station": "The floor is red. A new station brings new colours on the lamps.",
+  "One star": "The two lamps and the PC swap red and blue, slowly.",
+  "Three stars: the ceiling joins in": "Faster now, and the ceiling flashes along.",
+  "Five stars: the whole room": "Every place in the room is red or blue, the floor included.",
+  "Cops lost: green wave": "Green runs from the floor over the lamps to the ceiling.",
+  "Taking a hit": "A short amber flash on the lamps and the PC.",
+  "Low health: heartbeat": "The lamps and the PC beat red like a heart. Ceiling and floor go dark red.",
+  "Better again": "Back to daylight.", "Money": "Gold on the lamps and the floor when your wallet grows.",
+  "Swimming": "Slow turquoise waves through the whole room.", "Under water": "The waves get darker and deeper blue.",
+  "Focus": "Violet on ceiling and floor, gold on the lamps, while time slows down.",
+  "On fire": "Orange on ceiling and floor, the lamps flicker.",
+  "Rain": "Everything gets cooler and darker. In heavy rain the ceiling flashes now and then.",
+  "Indoors": "Warm lamp light instead of the sky.", "WASTED": "The room goes dark red and the ceiling sinks away.",
+  "sound": "Bass on the floor, the two stereo sides on the lamps, treble on the ceiling. The PC shows the bands from low to high. Stops by itself after a minute.",
+  "screen": "Every place shows the edge of the screen it sits at. Stops by itself after a minute.",
+};
+// The pictures that stand in for the screen: name and what to look for
+const PICTURES = {
+  show: ["Show: all in turn", ""], orbit: ["Orbit", "One light circles the screen: top, right, bottom, left. Your lamps should light up in that order."],
+  sides: ["Sides", "Left is red, right is blue, the top is green, the bottom is yellow. Every lamp should show the colour of its side."],
+  rainbow: ["Rainbow", "A rainbow turns around the screen."], sunset: ["Sunset", "Vice City in the evening: pink and orange sky over the water, and the sun wanders."],
+  neon: ["Neon", "Pink and turquoise run across the screen."], drive: ["Night drive", "Street lamps come out of the middle and pass on both sides."],
+  ocean: ["Ocean", "Blue and turquoise waves, brighter at the top."], fire: ["Fire", "Flames rise from the bottom of the screen."],
+};
+const ALL_PLACES = ["pc", "sky", "lamps", "floor"];
+// What the PC can show of the game's world
+const MOOD = ["sky", "neon", "radio", "speed", "water", "focus", "fire", "rain", "lightning", "interior", "cash"];
+const SPOTS = { pc: "PC", sky: "Ceiling", lamps: "Lamps", floor: "Floor" };
+const FLASHES = ["hit", "shots", "lightning"];
+const ICONS = {
+  lamp: '<path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z" fill="currentColor"/><path d="M9.5 18.2h5M10.5 20.6h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  keyboard: '<rect x="2" y="6" width="20" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 10h1M10 10h1M14 10h1M18 10h.5M6.5 14h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  mouse: '<rect x="7" y="3" width="10" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  pad: '<path d="M7 8h10a4 4 0 0 1 4 4l.6 4.2a2 2 0 0 1-3.5 1.6L16 15.5H8l-2.1 2.3a2 2 0 0 1-3.5-1.6L3 12a4 4 0 0 1 4-4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 10.9v2.6M6.2 12.2h2.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="16" cy="12.2" r="1.1" fill="currentColor"/>',
+  memory: '<rect x="2.5" y="8" width="19" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.5 11v2M10 11v2M14 11v2M17.5 11v2M5 16v2M9 16v2M15 16v2M19 16v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  fan: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><path d="M12 10c0-3 1-4.5 3-5M14 12c3 0 4.5 1 5 3M12 14c0 3-1 4.5-3 5M10 12c-3 0-4.5-1-5-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  strip: '<rect x="2" y="9.5" width="20" height="5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="7" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="17" cy="12" r="1" fill="currentColor"/>',
+  chip: '<rect x="6" y="6" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+};
+const kindOf = (name) => { const n = name.toLowerCase();
+  return /dualsense|controller|gamepad/.test(n) ? "pad" : /mouse|kone|m65|m55|glaive|scimitar|harpoon|ironclaw|sabre|katar|viper|deathadder/.test(n) ? "mouse"
+    : /k[0-9]{2,3}|keyboard|strafe|huntsman|blackwidow/.test(n) ? "keyboard" : /vengeance|dominator|memory|dram/.test(n) ? "memory"
+    : /fan|cooler|pump|commander|link|h[0-9]{2,3}i|aio/.test(n) ? "fan" : /strip|led|node|ls[0-9]|mm[0-9]{3}|pad/.test(n) ? "strip" : "chip"; };
+const icon = (kind, rgb) => `<svg class="ico${rgb ? " lit" : ""}" viewBox="0 0 24 24" aria-hidden="true"${rgb ? ` style="color:rgb(${rgb.join(",")})"` : ""}>${ICONS[kind]}</svg>`;
+// A look [r, g, b, level] as a colour for the page: dim lights stay visible
+const shade = (look) => { if (!look) return null; const k = 0.4 + 0.6 * look[3] / 255; return look.slice(0, 3).map((c) => Math.round(c * k)); };
+// A PC device's colour for its icon: a dark colour is still a colour
+const glow = (rgb) => { if (!rgb) return null; const top = Math.max(...rgb); return top < 6 ? null : rgb.map((c) => Math.min(255, Math.round(c * Math.max(1, 200 / top)))); };
+const ink = (rgb) => (0.3 * rgb[0] + 0.6 * rgb[1] + 0.1 * rgb[2] > 140 ? "#150d1c" : "#fff");
+const PLACES = [["sky", "Ceiling (sky)"], ["left", "Left of the screen"], ["right", "Right of the screen"], ["floor", "Floor or desk"]];
+const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
+let S = null, german = false, busy = false, ALL = null, picking = false, asked = false, dragging = null, loading = false;
+
+const t = (text, ...values) => ((german && DE[text]) || text).replace(/\{(\d)\}/g, (_, i) => values[i]);
+let recording = null;
+// A key of the keyboard by the name the game's side knows. Where it lies on the keyboard counts; without
+// that, what it types
+const keyName = (e) => { const named = { Pause: "pause", Home: "home", End: "end", Insert: "insert", Delete: "delete", PageUp: "page up", PageDown: "page down", ScrollLock: "scroll lock" };
+  const m = /^(?:Key([A-Z])|Digit(\d)|(F\d{1,2})|Numpad(\d))$/.exec(e.code || "");
+  if (named[e.code] || m) return named[e.code] || (m[1] || m[2] || m[3] || "").toLowerCase() || "num " + m[4];
+  return named[e.key] || (/^(?:F\d{1,2}|[a-z0-9])$/i.test(e.key) ? e.key.toLowerCase() : ""); };
+const keyShown = (name) => name === "none" ? t("No key") : name.split("+").map((p) => p.split(" ").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")).join(" + ");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function words() {
+  $$("[data-t]").forEach((e) => { e.dataset.en ??= e.textContent.trim(); e.textContent = t(e.dataset.en); });
+  $$("[data-p]").forEach((e) => (e.placeholder = t(e.dataset.p)));
+  document.documentElement.lang = german ? "de" : "en";
+}
+function toast(text) { const e = $("#toast"); e.textContent = text; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (e.style.display = "none"), 7000); }
+async function post(name, body = {}) {
+  const r = await fetch("/api/" + name, { method: "POST", headers: { "X-Vice-Lights-Key": KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok) { toast(t(j.error || "Error")); return null; }
+  if (j.config && saving < 2) { S = j; draw(); }
+  return j;
+}
+// The page counts with a change at once, and sends one after the other: a second click may come before the
+// answer to the first, and an older answer must not undo it
+const PSEB = "https://my.home-assistant.io/redirect/hacs_repository/?owner=corgan2222&repository=ha-ps-export-bridge&category=integration";
+let saving = 0, last = Promise.resolve();
+const save = (changes) => {
+  for (const part of ["effects", "devices"]) if (S && changes[part]) Object.assign(S.config[part], changes[part]);
+  if (S && changes.tools) S.config.tools = changes.tools;
+  for (const k of ["menu", "menu_pad", "menu_key"]) if (S && k in changes) S.config[k] = changes[k];
+  saving++;
+  return (last = last.then(() => post("config", changes)).catch(() => null).finally(() => saving--));
+};
+
+function build() {
+  for (const [id, list] of Object.entries(FX))
+    $("#" + id).innerHTML = list.map(([k, name, text]) => `<div class="effect"><div><b data-t>${name}</b><small data-t>${text}</small></div><button class="try" data-test="${k}"></button><input type="checkbox" class="switch" data-fx="${k}" aria-label="${name}">${/^sound_/.test(k) ? "" : `<div class="where" data-where="${k}"></div>`}</div>`).join("");
+  // Dragging a light in the picture of the room. Dropped outside the picture, the light is no longer used.
+  document.addEventListener("pointerdown", (e) => {
+    const lamp = e.target.closest(".lamp"); if (!lamp) return;
+    e.preventDefault(); dragging = lamp; lamp.classList.add("drag"); lamp.style.left = e.clientX + "px"; lamp.style.top = e.clientY + "px";
+  });
+  document.addEventListener("pointermove", (e) => { if (dragging) { dragging.style.left = e.clientX + "px"; dragging.style.top = e.clientY + "px"; } });
+  document.addEventListener("pointerup", (e) => {
+    if (!dragging) return;
+    const box = $("#plan").getBoundingClientRect(), x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height;
+    const id = dragging.dataset.lamp; dragging = null;
+    put(id, x >= 0 && x <= 1 && y >= 0 && y <= 1 ? [x, y] : null);
+  });
+  document.addEventListener("change", (e) => {
+    const x = e.target;
+    if (x.dataset.fx) save({ effects: { [x.dataset.fx]: x.type === "checkbox" ? x.checked : Number(x.value) } });
+    else if (x.dataset.dev) save({ devices: { [x.dataset.dev]: x.checked } });
+    else if (x.dataset.light) put(x.dataset.light, null, x.value); else if (x.id === "language") save({ language: x.value });
+    else if (x.id === "menu-on") save({ menu: x.checked });
+    else if (x.id === "menu-pad") save({ menu_pad: x.value });
+    else if (x.dataset.device) { const list = S.devices.controlled.find((d) => d.id === x.dataset.device)?.twin ? "also" : "off", want = (list === "also") === x.checked, now = S.config.devices[list].filter((d) => d !== x.dataset.device);
+      const other = list === "also" ? { off: S.config.devices.off.filter((d) => d !== x.dataset.device) } : {};
+      save({ devices: { [list]: want ? [...now, x.dataset.device] : now, ...other } }); }
+    else if (x.dataset.socket) { const [id, n] = JSON.parse(x.dataset.socket), all = S.config.devices.sockets; x.blur(); save({ devices: { sockets: { ...all, [id]: { ...all[id], [n]: Number(x.value) } } } }); }
+    else if (x.id === "values-on") post("ha_values", { answer: x.checked ? "on" : "off" }).then((j) => { if (!j) x.checked = !x.checked; });
+    else if (x.dataset.toolClose) save({ tools: { ...S.config.tools, [x.dataset.toolClose]: x.checked ? "close" : "leave" } });
+    else if (x.id === "ambient") save({ effects: Object.fromEntries(MOOD.map((k) => [k + "_at", places(k, "pc", !!x.value)])) });
+    else if (x.dataset.pick) save({ lights: x.checked ? [...S.config.lights, x.dataset.pick] : S.config.lights.filter((l) => l !== x.dataset.pick) });
+    else if (x.id === "all-lights") draw();
+  });
+  // A key is recorded as it is pressed, with what is held with it. The program's own window keeps the press
+  // of a key with Alt to itself and only passes on its release, so that counts as well
+  const record = (e) => {
+    if (!recording || ["Control", "Shift", "Alt", "Meta", "AltGraph"].includes(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    const key = recording, name = keyName(e); recording = null;
+    if (e.key === "Escape") return draw();
+    const combo = (e.ctrlKey ? "ctrl+" : "") + (e.shiftKey ? "shift+" : "") + (e.altKey ? "alt+" : "") + name;
+    if (!name || combo === "alt+f4") { toast(t("This key cannot be used. Take a letter, a number, F1 to F24, the number pad or one of Pause, Insert, Delete, Home, End, Page Up, Page Down, Scroll Lock.")); return draw(); }
+    save({ [key]: combo });
+  };
+  document.addEventListener("keydown", record, true);
+  document.addEventListener("keyup", record, true);
+  $("#pick-filter").addEventListener("input", draw);
+  document.addEventListener("input", (e) => { const k = e.target.dataset.fx; if (k && e.target.type === "range") show(k, e.target.value); });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.install) post("install", { folder: b.dataset.install });
+    else if (b.dataset.remove) post("uninstall", { folder: b.dataset.remove });
+    else if (b.dataset.blink) post("blink", { light: b.dataset.blink });
+    else if (b.id === "scan") post("scan");
+    else if (b.dataset.place) { const [k, p] = b.dataset.place.split(" "); save({ effects: { [k + "_at"]: places(k, p, !S.config.effects[k + "_at"].includes(p)) } }); }
+    else if (b.dataset.source) save({ devices: { icue: b.dataset.source !== "openrgb", openrgb: b.dataset.source !== "icue" } });
+    else if (b.dataset.key) { recording = recording === b.dataset.key ? null : b.dataset.key; draw(); }
+    else if (b.dataset.nokey) save({ [b.dataset.nokey]: "none" });
+    else if (b.id === "openrgb-pick") { b.disabled = true; post("openrgb_pick").finally(() => (b.disabled = false)); }
+    else if (b.id === "openrgb-get") { loading = true; draw(); post("openrgb_download").finally(() => { loading = false; draw(); }); }
+    else if (b.dataset.tool) { const [id, choice] = b.dataset.tool.split(" "); save({ tools: { ...S.config.tools, [id]: choice } }); }
+    else if (b.id === "openrgb-forget") post("openrgb_forget");
+    else if (b.id === "openrgb-search") post("openrgb_search");
+    else if (b.id === "dark") post("dark", { on: !S.status.dark });
+    else if (b.dataset.check !== undefined) { e.preventDefault(); post("device", { id: S.status.device === b.dataset.check ? "" : b.dataset.check }); }
+    else if (b.dataset.fill) { const [id, n, count] = JSON.parse(b.dataset.fill), all = S.config.devices.sockets; save({ devices: { sockets: { ...all, [id]: { ...all[id], [n]: count } } } }); }
+    else if (b.dataset.picture) { const low = !b.closest("#live"); post("test", { effect: S.status.picture?.[0] === b.dataset.picture ? "" : "ambilight:" + b.dataset.picture }).then((j) => { if (j && j.status.picture && low) up(); }); }
+    else if (b.dataset.test) post("test", { effect: S.status.test === b.dataset.test && !S.status.picture ? "" : b.dataset.test });
+    else if (b.id === "now-stop") post("test", { effect: "" });
+    else if (b.id === "tour") post("tour", { on: !S.tour }).then((j) => { if (j && j.tour) up(); });
+    else if (b.id === "try-sound") post("try", { kind: S.status.trial === "sound" ? "" : "sound" }).then((j) => { if (j && j.status.trial) up(); });
+    else if (b.dataset.room) { stopPairing(); picking = false; asked = false; ALL = null; post("room_source", { way: b.dataset.room }); }
+    else if (b.dataset.bridge) pair(b.dataset.bridge);
+    else if (b.id === "hue-find") findBridges();
+    else if (b.id === "hue-cancel") stopPairing();
+    else if (b.dataset.values) { b.disabled = true; post("ha_values", { answer: b.dataset.values }).finally(() => (b.disabled = false)); }
+    else if (b.id === "values-look") { b.disabled = true; post("ha_look").then((j) => j && j.config.ha.integration === "missing" && toast(t("PS Export Bridge is not there yet. Home Assistant has to be restarted once after installing it."))).finally(() => (b.disabled = false)); }
+    else if (b.id === "sign-out") post(S.config.room_source === "hue" ? "hue_forget" : "ha_sign_out");
+    else if (b.id === "pick") pick();
+    else if (b.id === "pick-done") { picking = false; draw(); }
+    else if (b.id === "ha-find") post("ha_find").then((j) => { if (j) { if (j.guess) $("#ha-form").url.value = j.guess; else toast(t("No Home Assistant found by itself. Type its address.")); } });
+  });
+  $("#ha-form").addEventListener("submit", async (e) => { e.preventDefault(); const j = await post("ha_begin", { url: e.target.url.value }); if (j && j.go) location.href = j.go; });
+  $("#hue-form").addEventListener("submit", (e) => { e.preventDefault(); if (e.target.ip.value.trim()) pair(e.target.ip.value.trim()); });
+  $("#token-form").addEventListener("submit", (e) => { e.preventDefault(); post("ha_token", { url: $("#ha-form").url.value, token: e.target.token.value }).then((j) => j && (e.target.token.value = "")); });
+  $("#add-folder").addEventListener("submit", (e) => { e.preventDefault(); post("add_folder", { folder: e.target.folder.value }).then((j) => j && e.target.reset()); });
+  const problem = new URLSearchParams(location.search).get("problem");
+  if (problem) { toast(problem); history.replaceState(null, "", "/" + location.hash); }
+}
+// The guided way to a Hue bridge: search, press its button, and it is connected
+let bridges = null, searching = false, pairing = null;
+async function findBridges() { searching = true; draw(); const j = await post("hue_find"); searching = false; bridges = j ? j.bridges : []; draw(); if (bridges.length === 1) pair(bridges[0].ip); }
+function stopPairing() { pairing = null; draw(); }
+async function pair(ip) {
+  const own = (pairing = { ip, until: Date.now() + 60000 }); draw();
+  while (pairing === own && Date.now() < own.until) {
+    const j = await post("hue_pair", { ip }); if (!j) break;
+    if (j.config) { pairing = null; draw(); return; }
+    draw(); await new Promise((r) => setTimeout(r, 1000));
+  }
+  if (pairing === own) { if (Date.now() >= own.until) toast(t("The button was not pressed in time. Try again.")); stopPairing(); }
+}
+// The places of an effect with one more, or one less, in their usual order
+const places = (k, p, on) => ALL_PLACES.filter((x) => (x === p ? on : S.config.effects[k + "_at"].includes(x)));
+// To the picture at the top that shows what the lights do
+const up = () => scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+async function pick() { picking = true; const j = await post("lights"); if (j) { ALL = j.all_lights; draw(); } }
+function show(k, v) { const e = document.querySelector(`[data-show="${k}"]`); if (e) e.textContent = String(v).replace(".", german ? "," : ".") + e.dataset.unit; }
+
+// Where a light sits in the picture: where it was dropped, or a spot of its own in its place.
+function spot(id, place) {
+  const own = S.config.positions.find((p) => p[0] === id); if (own) return [own[1], own[2]];
+  const all = S.config.roles[place], k = (all.indexOf(id) + 1) / (all.length + 1);
+  return { sky: [k, 0.12], floor: [k, 0.88], left: [0.14, 0.3 + 0.4 * k], right: [0.86, 0.3 + 0.4 * k] }[place];
+}
+// Put a light at a point of the picture, into a place by its name, or (neither) out of use.
+function put(id, at, place = "") {
+  const c = S.config;
+  if (at) place = at[1] < 0.25 ? "sky" : at[1] > 0.75 ? "floor" : at[0] < 0.5 ? "left" : "right";
+  const roles = Object.fromEntries(PLACES.map(([k]) => [k, c.roles[k].filter((l) => l !== id)]));
+  if (place) roles[place].push(id);
+  const positions = c.positions.filter((p) => p[0] !== id); if (at) positions.push([id, at[0], at[1]]);
+  save({ roles, positions });
+}
+function draw() {
+  const c = S.config, fx = c.effects, st = S.status, d = S.devices;
+  german = c.language === "de" || (c.language === "auto" && navigator.language.startsWith("de"));
+  $("#version").textContent = S.version;
+  if (document.activeElement.id !== "language") $("#language").value = c.language;
+  for (const e of $$("[data-fx]")) { if (e === document.activeElement || e.id === "which-screen") continue; if (e.type === "checkbox") e.checked = fx[e.dataset.fx]; else { e.value = fx[e.dataset.fx]; show(e.dataset.fx, fx[e.dataset.fx]); } }
+  for (const e of $$("[data-dev]")) e.checked = c.devices[e.dataset.dev];
+
+  for (const e of $$("[data-key]")) { const on = recording === e.dataset.key; e.textContent = on ? t("Press a key…") : keyShown(c[e.dataset.key]); e.classList.toggle("on", on); }
+  for (const e of $$("[data-nokey]")) e.hidden = c[e.dataset.nokey] === "none";
+  // The measurements of the Debug page, the newest first, each with what was loaded other than the one before
+  const runs = [...(S.bench || [])].filter((r) => r.parts).reverse(), loaded = (r) => r ? [...r.loaded.plugins, ...r.loaded.mods, ...r.loaded.scripts] : [];
+  const ms = (x, digits = 1) => x.toFixed(digits) + " ms", PARTS = { "every call": "every call in every frame", "without PLAYER_PED_ID": "without PLAYER_PED_ID", "no call": "no call at all" };
+  $("#bench-head").hidden = $("#bench").hidden = !runs.length;
+  if (!$("#bench details[open]")) $("#bench").innerHTML = runs.map((r, i) => { const was = loaded(runs[i + 1]), now = loaded(r), call = (n) => r.parts[0].calls.find((c) => c.name === n)?.times;
+    const more = now.filter((m) => !was.includes(m)), less = was.filter((m) => !now.includes(m)), other = runs[i + 1] ? [...more.map((m) => "+ " + m), ...less.map((m) => "− " + m)] : [];
+    const ped = call("PLAYER::PLAYER_PED_ID"), again = call("PLAYER_PED_ID, again");
+    return `<details class="row" style="display:block"><summary><b>${new Date(r.time * 1000).toLocaleString(german ? "de" : "en")}</b> · ${t("frames")}: ${r.parts.map((p) => ms(p.frames.usual_ms) + " / " + ms(p.frames.longest_ms, 0)).join(" · ")}${ped ? ` · PLAYER_PED_ID ${ms(ped.usual_ms, 2)}, ${t("again")} ${ms(again?.usual_ms ?? 0, 3)}` : ""} · ${now.length} Mods${other.length ? ` · <span style="color:var(--warn)">${esc(other.join(", "))}</span>` : ""}</summary>
+      <small>${r.parts.map((p) => `<b>${t(PARTS[p.part] || p.part)}</b> · ${t("frames")}: ${t("usually")} ${ms(p.frames.usual_ms)}, 99 % ${t("below")} ${ms(p.frames.most_ms)}, ${t("longest")} ${ms(p.frames.longest_ms)}<br>${p.calls.map((c) => `${esc(c.name)}: ${ms(c.times.usual_ms, 3)}, ${t("longest")} ${ms(c.times.longest_ms, 2)}`).join("<br>")}`).join("<br><br>")}
+      ${r.vicehook_plugins.length ? `<br><br><b>${t("What ViceHook counts for its plugins, in a frame")}</b><br>` + r.vicehook_plugins.map((p) => `${esc(p.name)}: ${t("usually")} ${ms(p.usual_ms, 2)}, ${t("longest")} ${ms(p.longest_ms)}`).join("<br>") : ""}
+      <br><br>${t("The other way to the player gives the same figure")}: ${r.other_way_gives_same_player === true ? t("yes") : r.other_way_gives_same_player === false ? t("no") : "?"}<br><br>${esc(now.join(", "))}</small></details>`; }).join("");
+  if ($("#menu-on") !== document.activeElement) $("#menu-on").checked = c.menu;
+  if ($("#menu-pad") !== document.activeElement) $("#menu-pad").value = c.menu_pad;
+  const mood = MOOD.filter((k) => fx[k + "_at"].includes("pc")).length;
+  if ($("#ambient") !== document.activeElement) $("#ambient").value = mood === MOOD.length ? "1" : mood ? "mixed" : "";
+  for (const b of $$("[data-source]")) b.setAttribute("aria-pressed", b.dataset.source === (c.devices.icue && c.devices.openrgb ? "both" : c.devices.icue ? "icue" : c.devices.openrgb ? "openrgb" : ""));
+  const installed = S.in_game || S.runners.some((r) => r.installed);
+  const [dot, text] = st.device || st.dark || st.trial || st.test ? ["good", "Test:"] : !fx.enabled ? ["", "Lights are off"] : S.tour ? ["good", "Tour:"] : st.paused && st.alive ? ["warn", "Paused in the game"]
+    : st.alive ? ["good", "The game is running"] : installed ? ["", "Waiting for the game"] : ["warn", "The mod is not installed yet"];
+  $("#status-dot").className = "dot " + dot; $("#status-text").textContent = t(text);
+  const tested = st.test && Object.values(FX).flat().find(([k]) => k === st.test);
+  const single = st.device && S.devices.controlled.find((x) => x.id === st.device);
+  const title = single ? single.name : st.dark ? "all lights of the PC are off" : st.trial ? { sound: "Equalizer test", screen: "Ambilight test" }[st.trial] : tested ? tested[1] : S.tour ? st.title : "";
+  $("#status-more").textContent = title ? t(title) : st.alive && fx.enabled && !st.paused ? st.effect : "";
+  { const b = $("#try-sound"); b.textContent = t(st.trial === "sound" ? "Stop" : "Try it now"); b.className = st.trial === "sound" ? "" : "main"; }
+  $("#tour").textContent = t(S.tour ? "Stop the tour" : "Start the tour");
+
+  // Served by the plugin in the game: what only the program does is not there, and some of it reads otherwise
+  if (S.in_game) { for (const e of $$("[data-exe]")) e.hidden = true; for (const e of $$("[data-game]")) e.dataset.en = e.dataset.game; }
+  $("#runners").innerHTML = S.runners.length ? S.runners.map((r) => `<div class="row"><span class="dot ${r.current ? "good" : "warn"}"></span>
+      <div class="grow"><b>${esc(r.name)}</b><small>${esc(r.folder)}${r.former.length ? " · " + t("replaces {0}, which is kept in a backup folder", esc(r.former.join(", "))) : ""}</small></div>
+      ${r.current && !r.former.length ? `<span class="tag">${t("Installed")}</span><button data-remove="${esc(r.folder)}">${t("Remove")}</button>`
+        : `<button class="main" data-install="${esc(r.folder)}">${t(r.installed ? "Update" : "Install")}</button>`}</div>`).join("")
+    : `<p class="note">${t("No runner with VISE or ViceHook found. Install one of them first.")}</p>`;
+
+  const hint = { icue: "Start iCUE and allow SDK control in its settings.", openrgb: "Install OpenRGB and switch on its SDK server." };
+  // "none": the user does not want it started
+  const refused = c.openrgb_exe === "none", program = refused ? "" : c.openrgb_exe;
+  $("#openrgb-row").hidden = !c.devices.openrgb; $("#openrgb-forget").hidden = !program;
+  $("#openrgb-search").hidden = program || !(S.in_game || refused); $("#openrgb-site").hidden = program || !S.in_game; $("#openrgb-pick").hidden = S.in_game;
+  $("#openrgb-get").hidden = program || S.in_game; $("#openrgb-get").disabled = loading; $("#openrgb-get").textContent = t(loading ? "Downloading…" : "Download OpenRGB");
+  $("#openrgb-pick").textContent = t(program ? "Choose another" : "Choose OpenRGB.exe");
+  $("#openrgb-exe").textContent = program ? program + " · " + t("is started in the background when it does not run") : refused ? t("It is not started.") : S.in_game ? t("OpenRGB was not found on this PC. Install it from its own site, then look for it again: it is started in the background, with its SDK server on.") : t("Show where OpenRGB.exe is, and it is started in the background, with its SDK server on, when it does not run.") + " " + t("Do you not have it yet? The download takes the newest release from the OpenRGB project on codeberg.org, about 22 MB, unpacks it and starts it.");
+  const tools = d.tools || [], answered = (x) => x.choice === "close" || x.choice === "leave";
+  $("#tools").innerHTML = tools.filter((x) => x.runs && !answered(x)).map((x) => `<div class="note"><b>${t("{0} is running and controls lights as well.", esc(x.name))}</b><br>${t(S.in_game ? "Its devices then do not show what Vice Lights sends. May it be closed while the game runs, and started again after that? Its other functions, such as macros, rest meanwhile." : "Its devices then do not show what Vice Lights sends. May it be closed while the game or this window is open, and started again after that? Its other functions, such as macros, rest meanwhile.")}<div class="inline" style="margin-top:10px"><button class="main" data-tool="${x.id} close">${t("Yes, close and start it again")}</button><button data-tool="${x.id} leave">${t("No, leave it running")}</button></div></div>`).join("")
+    + (tools.some(answered) ? `<h3 class="group">${t("Other programs that control lights")}</h3>` + tools.filter(answered).map((x) => `<label class="row"><div class="grow"><b>${esc(x.name)}</b><small>${t(x.closed ? S.in_game ? "Closed. It is started again when the game is closed." : "Closed. It is started again when the game and this window are closed." : x.runs && x.choice === "leave" ? "Is running and keeps its devices to itself." : x.runs ? "Is running." : "Is not running.")}</small></div><span class="small">${t("Close while playing")}</span><input type="checkbox" class="switch" data-tool-close="${x.id}" aria-label="${esc(x.name)}"${x.choice === "close" ? " checked" : ""}></label>`).join("") : "")
+    + (d.tool_problems || []).map((x) => { const [, name] = /^(.*) could not be closed\./.exec(x) || []; return `<p class="note">${name ? t("{0} could not be closed. If it runs as administrator, close it yourself.", esc(name)) : esc(x)}</p>`; }).join("");
+  $("#dark").textContent = t(st.dark ? "Lights back on" : "All off"); $("#dark").className = st.dark ? "try on" : ""; $("#dark-row").hidden = !d.controlled.some((x) => x.on && x.leds);
+  const live = st.alive && (st.device || st.dark || st.trial || st.test || S.tour || (fx.enabled && !st.paused)), looks = live ? st.looks || {} : {};
+  const names = Object.fromEntries(S.lights.map((l) => [l.id, l.name]));
+  // What takes part: with only Home Assistant or only the PC, the page says so and leaves the rest out
+  const hasRoom = S.room_ready && fx.room && PLACES.some(([k]) => c.roles[k].length), hasPc = d.controlled.some((x) => x.on);
+  const there = { pc: hasPc, sky: hasRoom && c.roles.sky.length, lamps: hasRoom && (c.roles.left.length || c.roles.right.length), floor: hasRoom && c.roles.floor.length };
+  const half = (st.pc_halves || []).map(glow);
+  const lit = { sky: shade(looks.sky), lamps: shade(looks.left || looks.right), floor: shade(looks.floor) };
+  const placesOf = (k) => fx[(k.startsWith("sound") ? "sound" : k) + "_at"];
+  // A place in the colour it has right now
+  const tint = (p) => { if (!there[p]) return ""; if (p === "pc" && half.some(Boolean)) { const [a, b] = half.map((h) => `rgb(${(h || [42, 33, 53]).join(",")})`); return ` style="background:linear-gradient(90deg,${a} 50%,${b} 50%);color:#fff;text-shadow:0 0 3px #000"`; }
+    const rgb = lit[p]; return rgb ? ` style="background:rgb(${rgb.join(",")});color:${ink(rgb)}"` : ""; };
+  for (const e of $$("[data-where]")) {
+    const k = e.dataset.where, own = placesOf(k), focus = document.activeElement?.dataset?.place;
+    e.innerHTML = ALL_PLACES.map((p) => { const on = own.includes(p); return `<button class="at${on ? "" : " off"}${there[p] ? "" : " none"}" data-place="${k} ${p}" aria-pressed="${on}"${on && st.test === k ? tint(p) : ""}>${t(SPOTS[p])}</button>`; }).join("");
+    if (focus) e.querySelector(`[data-place="${focus}"]`)?.focus();
+  }
+  for (const b of $$("[data-test]")) {
+    const k = b.dataset.test, on = st.test === k && !st.picture, why = fx.calm && FLASHES.includes(k) ? '"No flashes" is on, so this effect does not play.' : !placesOf(k).some((p) => there[p]) ? "None of your lights shows this effect." : "";
+    b.textContent = t(on ? "Stop" : "Test"); b.classList.toggle("on", !!on); b.disabled = !on && !!why; b.title = why ? t(why) : "";
+  }
+  // The pictures for the ambilight, and what the lights get to see
+  const pic = st.picture, canPlay = placesOf("ambilight").some((p) => there[p]);
+  $("#pictures-live").hidden = !pic;
+  $("#pictures-live").innerHTML = $("#pictures").innerHTML = Object.entries(PICTURES).map(([k, [name]]) => `<button class="try${pic?.[0] === k ? " on" : ""}" data-picture="${k}"${canPlay || pic?.[0] === k ? "" : " disabled"}>${t(name)}</button>`).join("");
+  $("#picture").hidden = !st.grid;
+  if (st.grid) {
+    const rows = st.grid.length, columns = st.grid[0].length, canvas = Object.assign(document.createElement("canvas"), { width: columns, height: rows }), ctx = canvas.getContext("2d");
+    const image = ctx.createImageData(columns, rows); st.grid.flat().forEach((c, i) => image.data.set([...c, 255], i * 4)); ctx.putImageData(image, 0, 0);
+    const mean = st.grid.flat().reduce((a, c) => a.map((v, i) => v + c[i] / (rows * columns)), [0, 0, 0]).map(Math.round);
+    $("#picture").style.backgroundImage = `url(${canvas.toDataURL()})`; $("#picture").style.boxShadow = `0 0 46px 4px rgba(${mean.join(",")},.55)`;
+    $("#picture span").textContent = pic ? t(PICTURES[pic[1]][0]) : t("Your screen");
+  }
+  $("#only").hidden = (hasRoom && hasPc) || d.scanning || (st.alive && !d.controlled.length && !st.test);
+  $("#only").classList.toggle("calm", hasRoom || hasPc);
+  $("#only").textContent = t(hasPc ? "Only your PC's lights take part. Effects that only play in the room are not shown. You can add the room under \"Room\"." : hasRoom ? "Only the lights of your room take part. No light of the PC was found or switched on." : "No light takes part yet. Set up the PC's lights or the room first.");
+  for (const e of $$("[data-needs]")) e.hidden = !(e.dataset.needs === "pc" ? hasPc : hasRoom);
+  $("#ambient-row").hidden = !hasPc;
+  const playing = st.device || st.dark || st.trial || st.test || S.tour;
+  $("#now").hidden = !playing;
+  if (playing) { $("#now-title").textContent = t(S.tour ? "Tour:" : "Test:") + " " + t(title); $("#now-places").innerHTML = (st.dark && !st.device ? [] : st.device ? ["pc"] : st.test ? placesOf(st.test) : ALL_PLACES).filter((p) => there[p]).map((p) => `<span class="at"${tint(p)}>${t(SPOTS[p])}</span>`).join(""); }
+  $("#live").hidden = !live;
+  if (live) {
+    $("#live-title").textContent = title ? t(title) : t("The game is running") + " · " + st.effect;
+    $("#live-note").textContent = st.dark && !single ? "" : single ? t("Only this device shows a rainbow, and a white light runs from its first to its last light.") : pic ? t(PICTURES[pic[1]][1]) : tested ? t(tested[2]) : t(NOTES[st.trial || st.title] || "");
+    $("#stage").hidden = !hasRoom || !!st.device || !!st.dark;
+    $("#stage").innerHTML = PLACES.map(([k, name]) => { const rgb = c.roles[k].length ? shade(looks[k]) : null;
+      return `<div style="grid-area:${k}${rgb ? `;background:rgb(${rgb.join(",")});color:${ink(rgb)}` : ""}"><b>${t(name)}</b><small>${esc(c.roles[k].map((id) => names[id] || id).join(", ")) || t("no light here")}${c.roles[k].length && !rgb ? " · " + t("its own light") : ""}</small></div>`; }).join("")
+      + `<div class="tv">${t("Your screen")}</div>`;
+    $("#bands").hidden = !st.bands; $("#bands").innerHTML = (st.bands || []).map((b) => `<i style="height:${Math.round(4 + 96 * Math.min(1, b))}%"></i>`).join("");
+    $("#live-pc").innerHTML = d.controlled.map((x, i) => !x.on ? "" : `<span class="chip">${icon(kindOf(x.name), glow((st.pc || [])[i]))}${esc(x.name)}</span>`).join("");
+  }
+  const device = (x) => { const i = d.controlled.indexOf(x), why = x.twin && !x.on ? t("found twice, another way has it already") : x.twin ? t("controlled by OpenRGB although another way has it too") : "";
+    return `<label class="row${x.on ? "" : " quiet"}">${icon(kindOf(x.name), live && x.on ? glow((st.pc || [])[i]) : null)}<div class="grow"><b>${esc(x.name + (/#\d+$/.exec(x.id) ? " " + /\d+$/.exec(x.id)[0] : ""))}</b><small>${[x.leds === 1 ? t("1 light") : t("{0} lights", x.leds), why].filter(Boolean).join(" · ")}</small></div><button class="try${st.device === x.id ? " on" : ""}" data-check="${esc(x.id)}"${x.on && x.leds ? "" : " disabled"}>${t(st.device === x.id ? "Stop" : "Test")}</button><input type="checkbox" class="switch" data-device="${esc(x.id)}" aria-label="${esc(x.name)}"${x.on ? " checked" : ""}></label>`; };
+  // How many lights hang on a socket OpenRGB cannot know. iCUE can, and what it said is kept
+  const bare = (name) => name.toLowerCase().replace(/corsair|rgb/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const counted = (x) => { const [, name, nth] = /^OpenRGB: (.*?)(?: #(\d+))?$/.exec(x.id) || [];
+    return name && c.devices.counts[Object.keys(c.devices.counts).filter((id) => bare(id.replace(/^iCUE: /, "").replace(/ #\d+$/, "")) === bare(name))[(nth || 1) - 1]]; };
+  const sockets = (x) => { if (!x.sockets.length || x.twin && !x.on) return ""; const n = counted(x);
+    return `<div class="row" style="border:0;padding-top:0"><div class="grow"><small>${t(x.leds ? "Lights on each socket" : "OpenRGB cannot tell how many lights are connected here. Only needed if you use OpenRGB without iCUE.")}${n && !x.leds ? " " + t("iCUE counted {0}.", n) : ""}</small></div>${n && !x.leds ? `<button class="try" data-fill="${esc(JSON.stringify([x.id, x.sockets[0][0], n]))}">${t("Use {0}", n)}</button>` : ""}${x.sockets.map(([name, now, most]) => `<label class="small">${esc(name)} <input type="number" min="0" max="${most}" value="${now}" style="width:76px" data-socket="${esc(JSON.stringify([x.id, name]))}"></label>`).join("")}</div>`; };
+  const group = (title, list, problem) => list.length || problem ? `<h3 class="group">${esc(title)}${list.length ? "" : `<small>${esc(t(problem))}</small>`}</h3>` + list.map((x) => device(x) + sockets(x)).join("") : "";
+  const by = (...ways) => d.controlled.filter((x) => ways.includes(x.via));
+  if (!document.activeElement?.dataset?.socket) $("#devices").innerHTML = group("iCUE", by("iCUE"), c.devices.icue && d.problems.iCUE) + group("Razer Chroma", by("Chroma"), c.devices.chroma && d.problems.Chroma) + group("OpenRGB", by("OpenRGB"), c.devices.openrgb && d.problems.OpenRGB) + group(t("PS5 controller"), by("USB", "Bluetooth"))
+    + (d.found.length ? `<h3 class="group">${t("Found, but not controllable yet")}</h3>` : "")
+    + d.found.map((x) => `<div class="row"><span class="dot warn"></span><div class="grow"><b>${esc(x.name)}</b><small>${esc(x.vendor)}. ${t(hint[x.hint])}</small></div></div>`).join("")
+    + (d.scanning ? `<p class="soft">${t("Looking for devices…")}</p>` : !d.controlled.length && !d.found.length ? `<p class="note">${t("No controllable lights found on this PC.")}</p>` : "");
+
+  const viaHue = c.room_source === "hue", ready = S.room_ready;
+  for (const b of $$("[data-room]")) b.setAttribute("aria-pressed", b.dataset.room === c.room_source);
+  $("#ha-in").hidden = !ready; $("#ha-out").hidden = ready || viaHue; $("#hue-out").hidden = ready || !viaHue;
+  $("#room-title").textContent = viaHue ? t("Connected to the bridge") : t("Signed in"); $("#sign-out").textContent = t(viaHue ? "Disconnect" : "Sign out");
+  $("#ha-url").textContent = viaHue ? `${c.hue.name} · ${c.hue.ip}` : c.ha.url;
+  const placed = PLACES.some(([k]) => c.roles[k].length), at = !ready ? 0 : picking || !c.lights.length ? 1 : !placed ? 2 : 3;
+  $("#steps").hidden = at === 3;
+  $("#steps").innerHTML = [viaHue ? "Connect the bridge" : "Sign in", "Choose lights", "Place them in your room"].map((x, i) => `<li class="${i < at ? "done" : i === at ? "now" : ""}">${t(x)}</li>`).join("");
+  if (!ready && viaHue) {
+    $("#hue-find").disabled = searching; $("#hue-find").textContent = t(searching ? "Searching…" : "Search");
+    $("#hue-bridges").innerHTML = !bridges ? "" : !bridges.length ? `<p class="note calm">${t("No bridge answered. Is it switched on and in the same network? You find its address in the Hue app under Settings, My Hue System.")}</p>`
+      : bridges.map((b) => `<div class="row"><span class="dot good"></span><div class="grow"><b>${esc(b.name)}</b><small>${esc(b.ip)}</small></div><button class="main" data-bridge="${esc(b.ip)}"${pairing ? " disabled" : ""}>${t("Connect")}</button></div>`).join("");
+    $("#hue-press").hidden = !pairing;
+    if (pairing) $("#hue-wait").textContent = t("Waiting for the button, {0} seconds left…", Math.max(0, Math.round((pairing.until - Date.now()) / 1000)));
+  }
+  const field = $("#ha-form").url; if (!field.value && document.activeElement !== field) field.value = c.ha.url;
+  $("#ha-problem").hidden = !S.lights_error; $("#ha-problem").textContent = S.lights_error;
+  // The game's values as sensors in Home Assistant: asked once, then a switch
+  {
+    const v = c.ha.values, is = c.ha.integration, box = (title, text, buttons, kind = "") => `<div class="note ${kind}"><b>${t(title)}</b><br>${text}<div class="inline" style="margin-top:10px">${buttons}</div></div>`;
+    const what = t("Sent while you play, and only to your own Home Assistant: your progress in the 100 % list, play time and money, wanted level, health, who you play, speed, height and engine of the vehicle, weather and time in the game. They become sensors for dashboards and automations. If you also play on a PS5, both fill the same ones.");
+    const look = `<button id="values-look">${t("Look again")}</button>`, no = `<button data-values="hidden">${t("No, thanks")}</button>`, site = `<a href="${PSEB}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan);margin-right:10px">${t("Take a look")}</a> `;
+    const html = !c.ha.signed_in ? ""
+      : (v === "" || v === "hidden") && (is === "ready" || is === "empty") ? box("Shall your game values appear in Home Assistant?", what + (is === "empty" ? " " + t("Vice Lights sets up GTA VI there by itself.") : ""), `<button class="main" data-values="on">${t("Yes")}</button> <button data-values="off">${t("No")}</button>`, "calm")
+      : v === "" && is === "missing" ? box("Your GTA VI progress in Home Assistant", t("With the integration PS Export Bridge your progress and what happens in the game can be sensors in Home Assistant. It is free, also works without a PS5, and is not installed there yet."), site + look + " " + no, "calm")
+      : (v === "" || v === "on") && is === "old" ? box("Your GTA VI progress in Home Assistant", t("PS Export Bridge in your Home Assistant is too old for this. Update it there first."), look + (v ? "" : " " + no), v ? "" : "calm")
+      : v === "on" && is === "missing" ? box("Your game values do not reach Home Assistant", t("PS Export Bridge is not installed there any more."), site + look + ` <button data-values="off">${t("Send nothing any more")}</button>`)
+      : (v === "on" || v === "off") && is !== "missing" ? `<div class="row"><div class="grow"><b>${t("GTA VI in Home Assistant")}</b><small>${what}</small></div><input type="checkbox" class="switch" id="values-on" aria-label="${t("GTA VI in Home Assistant")}"${v === "on" ? " checked" : ""}></div>` : "";
+    if (html !== draw.values) $("#values").innerHTML = draw.values = html;  // what has the keyboard stays there
+  }
+  const placeOf = (id) => (PLACES.find(([k]) => c.roles[k].includes(id)) || [""])[0];
+  if (!dragging) {
+    const lamp = (l, k) => { const at = k && spot(l.id, k);
+      return `<button class="lamp" data-lamp="${esc(l.id)}" title="${esc(l.name)}"${at ? ` style="left:${(at[0] * 100).toFixed(1)}%;top:${(at[1] * 100).toFixed(1)}%"` : ""}>${icon("lamp", k ? shade(looks[k]) || [255, 79, 154] : null)}<span>${esc(l.name)}</span></button>`; };
+    $("#plan").innerHTML = `<div class="zone" style="left:0;top:0;width:100%;height:25%">${t("Ceiling (sky)")}</div><div class="zone" style="left:0;top:75%;width:100%;height:25%">${t("Floor or desk")}</div>
+      <div class="zone" style="left:0;top:25%;width:50%;height:50%">${t("Left of the screen")}</div><div class="zone" style="left:50%;top:25%;width:50%;height:50%;text-align:right">${t("Right of the screen")}</div>
+      <div class="tv">${t("Your screen")}</div>` + S.lights.filter((l) => placeOf(l.id)).map((l) => lamp(l, placeOf(l.id))).join("");
+    $("#tray").innerHTML = `<span>${t("Not used")}:</span>` + (S.lights.filter((l) => !placeOf(l.id)).map((l) => lamp(l, "")).join("") || `<span>${t("Drag lights here that Vice Lights should leave alone.")}</span>`);
+  }
+  if (ready && !c.lights.length && !asked && !picking) { asked = true; pick(); }  // straight after signing in
+  $("#picker").hidden = !picking; $("#place-hint").hidden = $("#plan").hidden = $("#tray").hidden = picking || !c.lights.length;
+  if (picking && ALL && document.activeElement?.dataset?.pick === undefined) {
+    const all = $("#all-lights").checked, words = $("#pick-filter").value.toLowerCase().split(/\s+/).filter(Boolean);
+    const shown = ALL.filter((l) => (all || l.color || c.lights.includes(l.id)) && words.every((w) => `${l.name} ${l.area} ${l.id}`.toLowerCase().includes(w)));
+    $("#pick-list").innerHTML = shown.map((l) => `<label class="row"><input type="checkbox" data-pick="${esc(l.id)}" ${c.lights.includes(l.id) ? "checked" : ""}>
+      <div class="grow"><b>${esc(l.name)}</b><small>${esc([l.area, l.id, l.color ? "" : t("no colour"), l.group ? t("group") : ""].filter(Boolean).join(" · "))}</small></div>
+      <button type="button" data-blink="${esc(l.id)}">${t("Show")}</button></label>`).join("") || `<p class="soft">${t("No lights found.")}</p>`;
+  }
+  $("#pick-count").textContent = t("{0} lights chosen", c.lights.length);
+  const list = picking ? [] : [...S.lights].sort((a, b) => !placeOf(a.id) - !placeOf(b.id));  // the placed ones first
+  if (!list.some((l) => l.id === document.activeElement?.dataset?.light))
+    $("#lights").innerHTML = list.length ? list.map((l) => `<div class="row">${icon("lamp", shade(looks[placeOf(l.id)]))}<div class="grow"><b>${esc(l.name)}</b><small>${esc([l.area, l.id, l.color ? "" : t("no colour"), l.group ? t("group") : ""].filter(Boolean).join(" · "))}</small></div>
+        <button data-blink="${esc(l.id)}">${t("Show")}</button>
+        <select data-light="${esc(l.id)}" aria-label="${esc(l.name)}"><option value="">${t("Not used")}</option>${PLACES.map(([k, n]) => `<option value="${k}" ${placeOf(l.id) === k ? "selected" : ""}>${t(n)}</option>`).join("")}</select></div>`).join("")
+      : "";
+  $("#sound-problem").hidden = !st.sound; $("#sound-problem").textContent = st.sound || "";
+  const which = $("#which-screen");
+  if (which !== document.activeElement) {
+    which.innerHTML = (S.screens.length ? S.screens : [[0, 0, 0, 0]]).map(([x, y, w, h], i) => `<option value="${i}">${i ? t("Screen {0}", i + 1) + ` · ${w}×${h} · ` + t(x < 0 ? "left of the main screen" : x > 0 ? "right of the main screen" : y < 0 ? "above the main screen" : "below the main screen") : t("Main screen") + (w ? ` · ${w}×${h}` : "")}</option>`).join("");
+    which.value = Math.min(fx.ambilight_screen, Math.max(0, S.screens.length - 1));
+  }
+  $("#screen-problem").hidden = !st.screen; $("#screen-problem").textContent = st.screen || "";
+  words();
+}
+// While a mouse button is down nothing is drawn anew: the button under it would be gone before the click
+let held = false;
+document.addEventListener("pointerdown", () => { held = true; }, true);
+for (const end of ["pointerup", "pointercancel"]) document.addEventListener(end, () => setTimeout(() => { held = false; }), true);
+async function poll() {
+  if (!busy && !document.hidden) { busy = true; try { const r = await fetch("/api/state", { headers: { "X-Vice-Lights-Key": KEY } }); if (r.ok) { const j = await r.json(); if (j.status && !saving) { S = j; if (!held) draw(); } } else if (S?.in_game) location.reload(); $("#gone").hidden = true; } catch { $("#gone").hidden = !S?.in_game; } busy = false; }
+  setTimeout(poll, S && S.status.alive ? (S.status.device || S.status.dark || S.status.test || S.tour || S.status.trial ? 150 : 300) : S && S.devices.scanning ? 700 : 2500);
+}
+build(); poll().then(() => { if (S?.config.ha.signed_in && S.config.ha.integration !== "ready") post("ha_look"); });  // it may have been installed since
+</script>
+</body>
+</html>

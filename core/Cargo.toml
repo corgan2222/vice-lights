@@ -1,0 +1,6 @@
+[package]
+name = "vice-lights-core"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "What Vice Lights shows: the game's state in, colours out"
