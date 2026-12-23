@@ -58,6 +58,21 @@ Every effect has its own switch, and you choose where it plays: PC, ceiling, lam
 
 <br clear="right">
 
+## Your game in Home Assistant
+
+**Optional, and already in the mod.** Vice Lights can send your game to Home Assistant, for dashboards and automations.
+
+<table><tr>
+  <td align="center"><img src="docs/media/ha-live.webp" width="380" alt="A dashboard in Home Assistant: PC, Lucia, health, engine, wanted level, speed, cash"><br><b>Right now</b><br><sub>wanted level, health, speed, weather</sub></td>
+  <td align="center"><img src="docs/media/ha-progress.webp" width="380" alt="A dashboard in Home Assistant: overall, story, activities, discovery and counters"><br><b>Your way to 100 %</b><br><sub>story, vehicles, weapons, animals</sub></td>
+</tr></table>
+
+<sub>Home Assistant's own cards, with example values.</sub>
+
+- Home Assistant needs the free integration [PS Export Bridge](https://github.com/corgan2222/ha-ps-export-bridge). Vice Lights finds it by itself
+- It asks first. Without your yes nothing is sent, and the lights work the same
+- You also play on a PS5? Both fill the same values
+
 ## Set it up
 
 You need Windows and GTA VI on a PC runner with VISE or ViceHook.
@@ -109,8 +124,6 @@ Go to **Room** and choose your way. You need only one of the two.
 4. Drag each light to where it is in your room, so that left in the game is left in your room
 
 <img src="docs/media/settings-room.webp" width="640" alt="The settings page: a plan of the room with five lamps around the screen">
-
-**Your progress in Home Assistant.** With the free integration [PS Export Bridge](https://github.com/corgan2222/ha-ps-export-bridge) your 100 % list, wanted level, health, speed and more become sensors there, for dashboards and automations. Vice Lights finds it by itself and asks first: without your yes nothing is sent. If you also play on a PS5, both fill the same sensors
 
 ### 5. Try it
 
