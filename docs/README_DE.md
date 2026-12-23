@@ -58,6 +58,21 @@ Jeder Effekt hat einen eigenen Schalter, und du bestimmst, wo er spielt: PC, Dec
 
 <br clear="right">
 
+## Dein Spiel in Home Assistant
+
+**Optional, und in der Mod schon drin.** Vice Lights kann dein Spiel an Home Assistant senden, für Dashboards und Automationen.
+
+<table><tr>
+  <td align="center"><img src="media/ha-live-de.webp" width="380" alt="Ein Dashboard in Home Assistant: PC, Lucia, Gesundheit, Motor, Fahndungslevel, Tempo, Bargeld"><br><b>Gerade jetzt</b><br><sub>Fahndungslevel, Gesundheit, Tempo, Wetter</sub></td>
+  <td align="center"><img src="media/ha-progress-de.webp" width="380" alt="Ein Dashboard in Home Assistant: Gesamt, Story, Aktivitäten, Entdeckungen und Zähler"><br><b>Dein Weg zu 100 %</b><br><sub>Story, Fahrzeuge, Waffen, Tiere</sub></td>
+</tr></table>
+
+<sub>Home Assistants eigene Karten, mit Beispielwerten.</sub>
+
+- Home Assistant braucht dafür die kostenlose Integration [PS Export Bridge](https://github.com/corgan2222/ha-ps-export-bridge). Vice Lights findet sie selbst
+- Die Mod fragt vorher. Ohne dein Ja wird nichts gesendet, und die Lichter gehen genauso
+- Du spielst auch auf einer PS5? Beide füllen dieselben Werte
+
 ## Einrichten
 
 Du brauchst Windows und GTA VI auf einem PC-Runner mit VISE oder ViceHook.
@@ -109,8 +124,6 @@ Geh auf **Raum** und wähle deinen Weg. Du brauchst nur einen von beiden.
 4. Zieh jede Lampe dorthin, wo sie in deinem Zimmer ist. Dann ist links im Spiel auch links im Zimmer
 
 <img src="media/settings-room-de.webp" width="640" alt="Die Einstellungsseite: ein Plan des Zimmers mit fünf Lampen um den Bildschirm">
-
-**Dein Fortschritt in Home Assistant.** Mit der kostenlosen Integration [PS Export Bridge](https://github.com/corgan2222/ha-ps-export-bridge) werden deine 100-%-Liste, Fahndungslevel, Gesundheit, Tempo und mehr dort zu Sensoren, für Dashboards und Automationen. Vice Lights findet sie selbst und fragt vorher: ohne dein Ja wird nichts gesendet. Spielst du auch auf einer PS5, füllen beide dieselben Sensoren
 
 ### 5. Ausprobieren
 
