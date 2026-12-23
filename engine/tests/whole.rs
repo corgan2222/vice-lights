@@ -1,7 +1,7 @@
 //! The whole engine against a stand-in Home Assistant. Touches no real light.
 use std::collections::BTreeSet;
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -14,6 +14,7 @@ use vice_lights_engine::room::{self, Bridge};
 use vice_lights_engine::lock;
 use vice_lights_engine::run::{Command, Engine, Names, Options};
 use vice_lights_engine::share::Share;
+use vice_lights_engine::web::Page;
 
 /// Signs in with code "good", hands out tokens, lists three lights and notes every service call.
 struct FakeHa {
@@ -560,6 +561,48 @@ fn a_hue_bridge_is_set_up_plays_and_gets_its_lights_back() {
     room::recover(s.store.clone());
     assert_eq!(*lock(&bridge.lights), before);
     assert!(!room::left_behind(&s.store) && !s.folder.join("hue-before.json").exists());
+}
+
+/// Whoever disconnects while the lamps play gets them back first; what an older version left behind is dropped.
+#[test]
+fn signing_out_gives_the_lights_back_and_leaves_nothing() {
+    let s = Setup::new("sign-out");
+    s.sign_in();
+    let bridge = paired(&s);
+    let before = lock(&bridge.lights).clone();
+    let engine = Arc::new(s.engine(false, || None));
+    let page = Page::serve(s.store.clone(), s.account.clone(), engine.clone(), None).unwrap();
+    let host = page.origin().replace("http://", "");
+    let ask = |request: String| {
+        let mut c = TcpStream::connect(&host).unwrap();
+        c.write_all(request.as_bytes()).unwrap();
+        let mut answer = String::new();
+        c.read_to_string(&mut answer).unwrap();
+        assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
+        answer
+    };
+    let html = ask(format!("GET / HTTP/1.1\r\nHost: {host}\r\n\r\n"));
+    let key: String = html.split_once(r#"onst KEY = ""#).unwrap().1.chars().take_while(char::is_ascii_hexdigit).collect();
+    let post = |name: &str| ask(format!("POST /api/{name} HTTP/1.1\r\nHost: {host}\r\nX-Vice-Lights-Key: {key}\r\nContent-Length: 2\r\n\r\n{{}}"));
+    engine.tell(Command::Test("police".into()));
+    assert!(wait(6, || lock(&bridge.calls).len() >= 4) && room::left_behind(&s.store));
+    post("hue_forget");
+    assert_eq!(*lock(&bridge.lights), before);
+    assert!(!room::left_behind(&s.store) && !s.folder.join("hue-before.json").exists());
+    assert!(wait(5, || engine.drives()), "the rest goes on");
+    // The same with Home Assistant
+    s.store.update(&json!({"room_source": "ha"})).unwrap();
+    engine.tell(Command::Test("police".into()));
+    assert!(wait(6, || s.ha.count("light/turn_on") > 1) && room::left_behind(&s.store));
+    post("ha_sign_out");
+    assert_eq!(s.ha.count("scene/turn_on"), s.ha.count("scene/create"));
+    assert!(!room::left_behind(&s.store) && !s.account.signed_in());
+    // What a version before this one left: nobody can put it back, so it does not hold up the end of every game
+    std::fs::write(s.folder.join("room-active-hue"), "left\nright").unwrap();
+    std::fs::write(s.folder.join("hue-before.json"), r#"{"left": {"hue:a": {"on": {"on": true}}}}"#).unwrap();
+    room::recover(s.store.clone());
+    assert!(!room::left_behind(&s.store) && !s.folder.join("hue-before.json").exists());
+    page.stop();
 }
 
 /// Two ways to the same lamps at once would fight: the old way is done before the new one begins.

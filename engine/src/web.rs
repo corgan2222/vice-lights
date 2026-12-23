@@ -233,6 +233,14 @@ impl Page {
         }
     }
 
+    /// Signs out only after the lamps are back: without the sign-in nobody can do that any more.
+    fn with_lights_back(&self, sign_out: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
+        self.engine.leave();
+        let done = sign_out();
+        self.engine.again();
+        done
+    }
+
     /// Every action of the page.
     fn act(self: &Arc<Self>, name: &str, body: &Value) -> Result<Value, String> {
         let text = |key: &str| body[key].as_str().unwrap_or_default();
@@ -260,7 +268,7 @@ impl Page {
                 self.load_lights();
             }
             "hue_forget" => {
-                hue::forget(&self.store)?;
+                self.with_lights_back(|| hue::forget(&self.store))?;
                 self.load_lights();
             }
             name if ITS_OWN.contains(&name) => {
@@ -296,7 +304,7 @@ impl Page {
                 self.load_lights();
             }
             "ha_sign_out" => {
-                self.account.sign_out()?;
+                self.with_lights_back(|| self.account.sign_out())?;
                 self.load_lights();
             }
             "ha_look" => self.look_for_integration(),

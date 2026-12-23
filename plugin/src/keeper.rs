@@ -146,13 +146,19 @@ fn keep(s: &Shared, store: &Arc<Store>, account: &Arc<Account>, engine: &Arc<Eng
                 // `window` keeps the last one, also when it is gone: without any there was no game yet
                 if let Some(largest) = Window::of_the_game() {
                     window = Some(largest);
-                    gone = None;
-                } else if !there && window.is_some() {
-                    gone.get_or_insert(looked);
+                    if gone.take().is_some() && ended.is_none() {
+                        let _ = std::fs::remove_file(store.folder.join(LAST)); // it only seemed so
+                    }
+                } else if !there && window.is_some() && gone.is_none() {
+                    gone = Some(looked);
+                    // At once: the runner may end before the rest of this is done
+                    if ours {
+                        tell(store, looked, "the window was closed");
+                    }
                 }
             }
             if ended.is_none() && gone.is_some_and(|since: Instant| since.elapsed() >= ENDED) && still.elapsed() >= ENDED {
-                end(store, engine, std::mem::take(&mut ours));
+                end(store, engine, std::mem::take(&mut ours), gone.unwrap_or_else(Instant::now));
                 ended = Some(Instant::now());
                 // It comes again with the lights. Nobody can look at it: the game does not run
                 if let Some(page) = page.take() {
@@ -168,22 +174,27 @@ fn keep(s: &Shared, store: &Arc<Store>, account: &Arc<Account>, engine: &Arc<Eng
     // The loader may unload its plugins as the game ends. A reload in the game has its window, so while there is
     // one the closed programs stay closed: the next start of the plugin knows of them
     if ended.is_none() && window.is_some_and(|w| !w.is_there()) && Window::of_the_game().is_none() {
-        end(store, engine, ours);
+        end(store, engine, ours, gone.unwrap_or_else(Instant::now));
+    }
+}
+
+/// For the next start, see `LAST`.
+fn tell(store: &Store, since: Instant, what: &str) {
+    let _ = std::fs::create_dir_all(&store.folder);
+    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(store.folder.join(LAST)) {
+        let _ = file.write_all(format!("{what} after {} ms\n", since.elapsed().as_millis()).as_bytes());
     }
 }
 
 /// The game ends: the lights go back and the closed programs start again. A second copy of the plugin steps back
 /// too, or it would take the lights over. The settings program, where it waits for the end, starts the programs
 /// and puts back what is left of the room; the PC's lights it knows nothing of.
-fn end(store: &Store, engine: &Engine, ours: bool) {
-    let since = Instant::now();
-    let told = Mutex::new(ours.then(|| std::fs::File::create(store.folder.join(LAST)).ok()).flatten());
+fn end(store: &Store, engine: &Engine, ours: bool, since: Instant) {
     let tell = |what: &str| {
-        if let Some(file) = &mut *lock(&told) {
-            let _ = writeln!(file, "{what} after {} ms", since.elapsed().as_millis());
+        if ours {
+            tell(store, since, what);
         }
     };
-    tell("the window was closed");
     let reopen = || {
         if ours && !engine.guarded() && !tools::closed(&store.folder).is_empty() {
             tools::reopen(&store.folder);
@@ -282,8 +293,11 @@ mod tests {
         unsafe { DestroyWindow(game) }.unwrap();
         ticks(600);
         assert!(engine.drives(), "the game still runs");
+        let told = || std::fs::read_to_string(folder.join(LAST)).unwrap_or_default();
+        assert_eq!(told().lines().count(), 1, "noted at once, a runner may be gone before the rest");
         std::thread::sleep(Duration::from_millis(700));
         assert!(!engine.drives(), "the game has ended");
+        assert!(told().starts_with("the window was closed after ") && told().contains("the lights were back after "), "{}", told());
         // It only seemed so
         let game = window(w!("EDIT"), 400);
         ticks(1000);

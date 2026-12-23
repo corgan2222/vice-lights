@@ -6,7 +6,15 @@ Set-Location (Split-Path $PSScriptRoot)
 $version = [regex]::Match((Get-Content plugin\Cargo.toml -Raw), 'version = "([^"]+)"').Groups[1].Value
 $section = [regex]::Match((Get-Content CHANGELOG.md -Raw), "(?ms)^## $([regex]::Escape($version))\r?\n(.+?)(?=^## |\z)")
 if (-not $section.Success) { throw "CHANGELOG.md has no section $version" }
-$text = $section.Groups[1].Value.Trim()
+$text = @"
+Vice Lights lights up your PC and your room with GTA VI: police lights, ambilight, music and more on Corsair, OpenRGB, DualSense, Philips Hue and Home Assistant. [Try it in your browser](https://corgan2222.github.io/vice-lights/).
+
+**Install:** give ``ViceLights-$version.zip`` to your mod manager, or open ``ViceLights.exe`` and click Install. More in the [README](https://github.com/corgan2222/vice-lights#set-it-up).
+
+## New in $version
+
+$($section.Groups[1].Value.Trim())
+"@
 if ($Notes) { return $text }
 
 $tag = "v$version"

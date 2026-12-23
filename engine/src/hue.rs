@@ -281,6 +281,12 @@ impl Bridge for Hue {
         done
     }
 
+    fn drop_remembered(&self) {
+        let mut before = lock(&self.before);
+        before.clear();
+        self.keep(&before);
+    }
+
     fn set(&self, lights: &[String], look: &Look, effect: Option<&str>, stop: bool) -> Result<(), String> {
         let (x, y) = xy(look.color);
         let level = (look.level / 255.0 * 100.0).clamp(1.0, 100.0);
