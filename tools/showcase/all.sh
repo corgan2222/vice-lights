@@ -19,6 +19,7 @@ publish() { "$PYTHON" tools/showcase/publish.py "$OUT" "$@"; }
 "$PYTHON" tools/showcase/stills.py "$OUT" $MEDIA again
 publish header first $MEDIA/header.webp 1200
 publish header again "$OUT"/gif/header.gif 720 10
+"$PYTHON" tools/showcase/banner.py "$OUT" $MEDIA/portwatch-banner.webp 56
 publish pc first $MEDIA/pc.webp 560
 publish pc again "$OUT"/gif/pc.gif 480 10
 for effect in ambilight music police blast low storm water fire shots; do
