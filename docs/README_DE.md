@@ -62,13 +62,6 @@ Jeder Effekt hat einen eigenen Schalter, und du bestimmst, wo er spielt: PC, Dec
 
 **Optional, und in der Mod schon drin.** Vice Lights kann dein Spiel an Home Assistant senden, für Dashboards und Automationen.
 
-<table><tr>
-  <td align="center"><img src="media/ha-live-de.webp" width="380" alt="Ein Dashboard in Home Assistant: PC, Lucia, Gesundheit, Motor, Fahndungslevel, Tempo, Bargeld"><br><b>Gerade jetzt</b><br><sub>Fahndungslevel, Gesundheit, Tempo, Wetter</sub></td>
-  <td align="center"><img src="media/ha-progress-de.webp" width="380" alt="Ein Dashboard in Home Assistant: Gesamt, Story, Aktivitäten, Entdeckungen und Zähler"><br><b>Dein Weg zu 100 %</b><br><sub>Story, Fahrzeuge, Waffen, Tiere</sub></td>
-</tr></table>
-
-<sub>Home Assistants eigene Karten, mit Beispielwerten.</sub>
-
 - Home Assistant braucht dafür die kostenlose Integration [PS Export Bridge](https://github.com/corgan2222/ha-ps-export-bridge). Vice Lights findet sie selbst
 - Die Mod fragt vorher. Ohne dein Ja wird nichts gesendet, und die Lichter gehen genauso
 - Du spielst auch auf einer PS5? Beide füllen dieselben Werte
