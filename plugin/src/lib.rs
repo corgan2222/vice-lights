@@ -253,6 +253,7 @@ impl Plugin {
 
 extern "C" fn on_tick(_: *mut c_void, dt: f64) {
     let _ = catch_unwind(|| {
+        vice_lights_engine::machine::FRAMES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         // Never wait on the game thread: a missed tick does not matter.
         if let Ok(mut at) = TICKED.try_lock() {
             *at = Some(Instant::now());

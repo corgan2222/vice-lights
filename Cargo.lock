@@ -2338,7 +2338,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vice-lights-app"
-version = "0.9.33"
+version = "0.9.34"
 dependencies = [
  "serde_json",
  "tao",
@@ -2355,7 +2355,7 @@ version = "0.1.0"
 
 [[package]]
 name = "vice-lights-engine"
-version = "0.9.33"
+version = "0.9.34"
 dependencies = [
  "serde_json",
  "ureq",
@@ -2365,7 +2365,7 @@ dependencies = [
 
 [[package]]
 name = "vice-lights-plugin"
-version = "0.9.33"
+version = "0.9.34"
 dependencies = [
  "serde_json",
  "vice-lights-core",

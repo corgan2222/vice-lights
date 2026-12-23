@@ -60,11 +60,20 @@ Jeder Effekt hat einen eigenen Schalter, und du bestimmst, wo er spielt: PC, Dec
 
 ## Dein Spiel in Home Assistant
 
-**Optional, und in der Mod schon drin.** Vice Lights kann dein Spiel an Home Assistant senden, für Dashboards und Automationen.
+**Leonida, live auf deinem Dashboard.** Auf dem Tablet an der Wand oder dem Handy in der Hand: Du siehst auf einen Blick, was läuft, wie lange du heute schon unterwegs bist und wie sehr dein PC dafür arbeitet.
 
-- Home Assistant braucht dafür die kostenlose Integration [PS Export Bridge](https://github.com/corgan2222/ha-ps-export-bridge). Vice Lights findet sie selbst
-- Die Mod fragt vorher. Ohne dein Ja wird nichts gesendet, und die Lichter gehen genauso
-- Du spielst auch auf einer PS5? Beide füllen dieselben Werte
+<table><tr>
+  <td align="center"><a href="https://github.com/corgan2222/lovelace-ps-export-bridge-card"><img src="media/ha-now-playing-de.webp" width="400" alt="Eine Dashboard-Karte: Grand Theft Auto VI läuft, Spielzeit am Stück, heute und insgesamt, dazu die Bildrate mit Verlauf"></a><br><b>Läuft gerade</b><br><sub>deine Runde, dein Tag, deine Bildrate</sub></td>
+  <td align="center"><a href="https://github.com/corgan2222/lovelace-ps-export-bridge-card"><img src="media/ha-dashboard-de.webp" width="400" alt="Eine ganze Dashboard-Seite: das laufende Spiel, Live-Anzeigen für Temperatur, Prozessor, Lüfter und Grafikkarte und die Spielzeit"></a><br><b>Die ganze Seite</b><br><sub>Spiel, Live-Anzeigen und Spielzeit in einer Karte</sub></td>
+</tr></table>
+
+**Dein ganzes Spiel kommt mit.** Fahndungssterne, Gesundheit, Bargeld, Jason oder Lucia, Tempo, das Wetter über Leonida und jeder Schritt auf deinem Weg zu 100 %. Zeig es auf deinem Dashboard, oder lass dein Zuhause darauf reagieren.
+
+- **[PS Export Bridge](https://github.com/corgan2222/ha-ps-export-bridge)** ist die kostenlose Integration, die dein Spiel in Home Assistant bringt
+- **[PS Export Bridge Karten](https://github.com/corgan2222/lovelace-ps-export-bridge-card)** sind die Karten auf den Bildern. Sie sind in der Integration schon dabei: deinen PC als Gerät wählen, fertig
+- **Optional, und in der Mod schon drin.** Vice Lights findet die Integration selbst und fragt vorher. Ohne dein Ja wird nichts gesendet
+
+Du spielst auch auf einer PS5? Sie bekommt dieselben Karten.
 
 ## Einrichten
 

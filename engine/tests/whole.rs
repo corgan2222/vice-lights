@@ -251,6 +251,7 @@ fn the_values_go_to_home_assistant_only_after_a_yes() {
     say("on");
     assert!(wait(3, || s.ha.count("game") == 1));
     assert_eq!((&last()["state"], &last()["progress"], &last()["live"]["gta6_wanted"]), (&json!("playing"), &json!({"gta6_overall": 12.12}), &json!(1)));
+    assert!(last()["machine"]["size_space"].as_u64() > Some(0) && last()["machine"].get("fps").is_none(), "{}", last()); // no game draws here
     std::thread::sleep(Duration::from_millis(1500));
     assert_eq!(s.ha.count("game"), 1); // nothing new
     let change = |what: fn(&mut Game)| what(lock(&game).as_mut().unwrap().0.as_mut().unwrap());

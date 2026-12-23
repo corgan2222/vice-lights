@@ -60,11 +60,20 @@ Every effect has its own switch, and you choose where it plays: PC, ceiling, lam
 
 ## Your game in Home Assistant
 
-**Optional, and already in the mod.** Vice Lights can send your game to Home Assistant, for dashboards and automations.
+**Leonida, live on your dashboard.** On the tablet on the wall or the phone in your hand: see at a glance what is running, how long you have been out there today, and how hard your PC works for it.
 
-- Home Assistant needs the free integration [PS Export Bridge](https://github.com/corgan2222/ha-ps-export-bridge). Vice Lights finds it by itself
-- It asks first. Without your yes nothing is sent, and the lights work the same
-- You also play on a PS5? Both fill the same values
+<table><tr>
+  <td align="center"><a href="https://github.com/corgan2222/lovelace-ps-export-bridge-card"><img src="docs/media/ha-now-playing.webp" width="400" alt="A dashboard card: Grand Theft Auto VI is running, play time now, today and in total, and the frame rate with its curve"></a><br><b>Now playing</b><br><sub>your session, your day, your frame rate</sub></td>
+  <td align="center"><a href="https://github.com/corgan2222/lovelace-ps-export-bridge-card"><img src="docs/media/ha-dashboard.webp" width="400" alt="A whole dashboard page: the running game, live gauges for temperature, processor, fan and graphics card, and the play time"></a><br><b>The whole page</b><br><sub>game, live gauges and play time in one card</sub></td>
+</tr></table>
+
+**Your whole game comes along.** Wanted stars, health, cash, Jason or Lucia, speed, the weather over Leonida, and every step of your way to 100 %. Put it on your dashboard, or let your home react to it.
+
+- **[PS Export Bridge](https://github.com/corgan2222/ha-ps-export-bridge)** is the free integration that brings your game into Home Assistant
+- **[PS Export Bridge cards](https://github.com/corgan2222/lovelace-ps-export-bridge-card)** are the cards in the pictures. They come with the integration: choose your PC as the device, done
+- **Optional, and already in the mod.** Vice Lights finds the integration by itself and asks first. Without your yes nothing is sent
+
+You also play on a PS5? It gets the same cards.
 
 ## Set it up
 
