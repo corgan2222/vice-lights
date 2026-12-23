@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vice Lights: try it</title>
+<meta name="description" content="In-game event, PC RGB, room lights: GTA VI lights up your PC through iCUE and OpenRGB and your room through Home Assistant and Philips Hue. Police, shots, fire, explosions, ambilight and audio. Try every effect here, computed by the mod's own code.">
+<meta name="theme-color" content="#08050c">
+<link rel="preload" href="fonts/montserrat-black.woff" as="font" type="font/woff" crossorigin>
+<style>
+  /* Montserrat, © The Montserrat Project Authors, SIL Open Font License 1.1 (both are in the files too) */
+  @font-face { font-family: Montserrat; font-weight: 900; src: url(fonts/montserrat-black.woff) format("woff"); font-display: swap; }
+  @font-face { font-family: Montserrat; font-weight: 600; src: url(fonts/montserrat-semibold.woff) format("woff"); font-display: swap; }
+  :root { --live: #ff4f9a; --soft: #b9aec6; --line: #ffffff24; font: 600 15px/1.4 Montserrat, "Segoe UI", sans-serif; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: #08050c; color: #fff; }
+  button, .file { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  a { color: inherit; }
+  :focus-visible, .file:focus-within { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px; }
+  #stage { position: relative; height: 100svh; min-height: 460px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .22s; touch-action: pan-y; }
+  #stage.away #view { opacity: 0; }
+  #stage::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(#08050c00, #08050cb0 62%, #08050cf2); pointer-events: none; }
+  header, footer { position: relative; z-index: 1; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; padding: 18px clamp(16px, 3vw, 40px); text-shadow: 0 1px 10px #000a; }
+  h1 { font-size: 15px; font-weight: 600; margin: 0 auto 0 0; }
+  h1 b { font-weight: 900; }
+  .set { display: flex; gap: 18px; }
+  .set button, .plain { padding: 6px 0; color: #ffffffb8; border-bottom: 2px solid transparent; }
+  .set button:hover, .plain:hover { color: #fff; }
+  .set [aria-pressed=true], .plain[aria-pressed=true] { color: #fff; border-color: var(--live); }
+  .get { background: #fff; color: #140b1c; padding: 9px 16px; border-radius: 6px; text-decoration: none; text-shadow: none; }
+  .get:hover { background: #ffe3ef; }
+  #now { padding: 0 clamp(16px, 3vw, 40px) 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 14px 40px; }
+  h2 { font-size: clamp(34px, 5.2vw, 64px); line-height: 1; font-weight: 900; margin: 0; letter-spacing: -.02em; text-wrap: balance; }
+  #line { margin: 8px 0 0; font-size: clamp(15px, 1.5vw, 19px); color: #ffffffd9; }
+  #options { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; min-height: 40px; }
+  #options button, .file { padding: 8px 0; border-bottom: 2px solid #ffffff59; }
+  #options button:hover, .file:hover { border-color: #fff; }
+  #options [aria-pressed=true] { border-color: var(--live); }
+  #options label { display: flex; align-items: center; gap: 12px; }
+  input[type=range] { width: min(240px, 46vw); height: 28px; accent-color: var(--live); }
+  #options .star { font-size: 30px; line-height: 1; padding: 6px 1px; border: 0; color: #ffffff4d; }
+  #options .star.on { color: #fff; }
+  #strip { height: 5px; position: relative; background-color: #1b1424; }
+  #strip::before { content: ""; position: absolute; inset: -16px 0 0; background: inherit; filter: blur(16px); opacity: .75; pointer-events: none; }
+  #scenes { display: flex; background: #08050c; overflow-x: auto; scrollbar-width: none; padding-bottom: env(safe-area-inset-bottom); }
+  #scenes button { flex: 1 0 auto; padding: 19px 12px 21px; color: var(--soft); border-right: 1px solid var(--line); position: relative; white-space: nowrap; }
+  #scenes button:last-child { border: 0; }
+  #scenes button:hover { color: #fff; background: #150d1d; }
+  #scenes [aria-pressed=true] { color: #140b1c; background: #fff; }
+  #scenes [aria-pressed=true]:hover { color: #140b1c; background: #fff; }
+  #chain { margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 15px; }
+  #chain b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  #chain i { width: 20px; height: 14px; border-radius: 3px; background: #1b1424; }
+  #chain i.pc { width: 96px; } #chain span { display: flex; align-items: center; gap: 5px; } #chain em { font-style: normal; margin-right: 4px; } #chain img { height: 20px; margin-left: 5px; }
+  .more { max-width: 1180px; margin: auto; padding: 48px clamp(16px, 3vw, 40px) 8px; }
+  .more h3 { font-size: clamp(24px, 3.2vw, 38px); line-height: 1.12; font-weight: 900; letter-spacing: -.015em; margin: 0; text-wrap: balance; }
+  .more > p { color: var(--soft); max-width: 66ch; margin: 12px 0 26px; }
+  #events { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 0 44px; margin: 0; padding: 0; list-style: none; }
+  #events li { display: flex; justify-content: space-between; gap: 18px; padding: 11px 0; border-top: 1px solid var(--line); }
+  #events li { align-items: baseline; } #events b, .ways b { font-weight: 600; } #events li span { color: var(--soft); text-align: right; } #events button { text-align: left; border-bottom: 2px solid #ffffff59; } #events button:hover { border-color: #fff; }
+  .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 26px 44px; margin: 0; padding: 0; list-style: none; }
+  .ways li, .brands li { display: grid; grid-template-columns: 60px 1fr; gap: 0 16px; align-content: center; } .ways i, .brands i { width: 60px; height: 60px; grid-row: span 2; border-radius: 14px; background: #231830; display: grid; place-items: center; font: 900 24px/1 Montserrat; } .ways b, .brands b { align-self: end; }
+  .ways i img, .brands i img { width: 38px; height: 38px; object-fit: contain; } i img.big { width: 48px; height: 48px; } i img[src*="asus"], i img[src*="nzxt"], i img[src*="coolermaster"], i img[src*="keyboard"], i img[src*="corsair"] { filter: brightness(0) invert(1); }
+  .ways span, .brands span { color: var(--soft); font-size: 14px; }
+  .brands { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 26px 44px; margin: 0; padding: 0; list-style: none; } .more h4.all { margin: 40px 0 16px; padding-top: 34px; border-top: 1px solid var(--line); }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 30px 56px; }
+  .more h4 { font-size: 20px; font-weight: 900; margin: 0 0 16px; } .two ol, .two ul:not(.ways) { margin: 0; padding-left: 20px; color: var(--soft); } .two li { margin-bottom: 8px; } .two li b { color: #fff; }
+  .two .ways li { margin: 0; }
+  .steps { margin: 0 0 40px; padding: 0; list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 26px 44px; }
+  .steps li { counter-increment: step; color: var(--soft); } .steps b { display: block; color: #fff; } .steps b::before { content: counter(step) ". "; }
+  .shot { display: block; width: 100%; height: auto; margin-top: 18px; border-radius: 8px; }
+  .more .small { font-size: 14px; margin: 20px 0 0; }
+  #about { max-width: 1180px; margin: auto; padding: 34px clamp(16px, 3vw, 40px) 44px; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 22px 44px; color: var(--soft); }
+  #about p { margin: 0; } #about b { color: #fff; }
+  #none { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 14px; padding: 24px; z-index: 1; }
+  @media (max-width: 720px) {
+    #stage { height: 92svh; } header { padding-top: 12px; gap: 4px 13px; font-size: 14px; } .set { gap: 12px; } h1 { flex: 1 0 40%; order: -2; } .get { order: -1; } #now { padding-bottom: 14px; } #scenes button { padding: 16px 15px 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main id="stage">
+  <canvas id="view" role="img"></canvas>
+  <header>
+    <h1><b>Vice Lights</b> <span data-t="for">for GTA VI</span></h1>
+    <div class="set" id="views" role="group"></div>
+    <button class="plain" id="sound" aria-pressed="false" data-t="sound"></button>
+    <button class="plain" id="calm" aria-pressed="false" data-t="calm"></button>
+    <button class="plain" id="lang"></button>
+    <a class="get" id="get" data-t="get"></a>
+  </header>
+  <div id="none" hidden><p data-t="none"></p></div>
+  <footer>
+    <div id="now">
+      <div><p id="chain"><b id="event"></b><span aria-hidden="true">→</span><span><em>PC RGB</em> <i class="pc"></i><img src="logos/icue.png" alt="iCUE"><img src="logos/openrgb-bulb.png" alt="OpenRGB"></span><span aria-hidden="true">→</span><span><em data-t="lamps"></em> <i></i><i></i><i></i><i></i><img src="logos/homeassistant.png" alt="Home Assistant"><img src="logos/philipshue.png" alt="Philips Hue"></span></p>
+      <div aria-live="polite"><h2 id="title"></h2><p id="line"></p></div></div>
+      <div id="options"></div>
+    </div>
+    <div id="strip" aria-hidden="true"></div>
+    <nav id="scenes"></nav>
+  </footer>
+</main>
+<section class="more">
+  <h3 data-t="react"></h3><p data-t="react1"></p>
+  <ul id="events"></ul>
+</section>
+<section class="more">
+  <h3 data-t="works"></h3><p data-t="works1"></p>
+  <div class="two">
+    <div><h4 data-t="yourpc"></h4><ul class="ways">
+      <li><i><img class="big" src="logos/icue.png" alt=""></i><b>Corsair iCUE</b><span data-t="icue"></span></li>
+      <li><i><img src="logos/openrgb-bulb.png" alt=""></i><b>OpenRGB</b><span data-t="openrgb"></span></li>
+          </ul></div>
+    <div><h4 data-t="yourroom"></h4><ul class="ways">
+      <li><i><img src="logos/homeassistant.png" alt=""></i><b>Home Assistant</b><span data-t="ha"></span></li>
+      <li><i><img class="big" src="logos/philipshue.png" alt=""></i><b>Philips Hue</b><span data-t="hue"></span></li>
+    </ul></div>
+  </div>
+  <h4 class="all" data-t="allhw"></h4>
+  <ul class="brands" id="brands"></ul>
+  <p class="small" data-t="more"></p>
+</section>
+<section class="more" id="setup">
+  <h3 data-t="setup"></h3><p data-t="setup1"></p>
+  <ol class="steps" id="steps"></ol>
+  <div class="two">
+    <div><h4>Philips Hue</h4><ol data-t="hue2"></ol><img class="shot" data-shot="hue" loading="lazy" alt=""></div>
+    <div><h4>Home Assistant</h4><ol data-t="ha2"></ol><img class="shot" data-shot="ha" loading="lazy" alt=""></div>
+  </div>
+  <p class="small" data-t="setup2"></p>
+</section>
+<section class="more">
+  <h3 data-t="which"></h3><p data-t="which1"></p>
+  <div class="two"><div><h4 data-t="mod"></h4><ul data-t="mod1"></ul></div><div><h4>ViceLights.exe</h4><ul data-t="exe1"></ul></div></div>
+</section>
+<section id="about">
+  <p data-t="about1"></p><p data-t="about2"></p><p data-t="about3"></p>
+</section>
+<script type="module">
+// The demo page of Vice Lights. Every colour comes from effects.wasm, which is the mod's own code (demo/src/lib.rs).
+// The picture is put together as tools/showcase/film.py does it: each light was rendered alone, and light adds up.
+const $ = id => document.getElementById(id)
+const TOP = 24, FINE = 200 // as in tools/showcase/demo.py
+
+// ---- words --------------------------------------------------------------------------------------------------
+const WORDS = {
+  en: {
+    for: "for GTA VI", sound: "Sound", calm: "No flashes", get: "Get the mod", other: ["DE", "Deutsch"], page: "Vice Lights: try it",
+    none: "This page needs WebGL 2, which this browser does not offer. The films on GitHub show the same effects.",
+    desk: "Desk", room: "Room", pc: "PC", all: "Play all", loading: "Switching on the lights",
+    ambilight: ["Ambilight", "Your room takes the colours of the screen"], radio: ["Audio", "Every light moves to your sound"],
+    police: ["Police", "Red and blue, faster with every star"], blast: ["Explosions", "A flash, then the glow cools down"],
+    low: ["Low health", "The room beats like your heart"], storm: ["Storm", "Rain on every light, lightning across the room"],
+    water: ["Under water", "Slow waves from wall to wall"], lost: ["Cops lost", "A green wave, and you can breathe again"],
+    shots: ["Gunfire", "Every shot flashes through the room"], fire: ["Fire", "Flames on every light when you burn"],
+    events: { ambilight: "Your screen", radio: "Your sound", police: () => `Wanted level ${stars}`, shots: n => `Shot ${n} fired`, blast: "Explosion nearby", fire: "You are burning", low: () => `Health ${health} %`, storm: "Rain and lightning", water: "Diving" },
+    lamps: "Room lights", react: "In-game event → PC RGB → room lights", react1: "Vice Lights reads what happens in GTA VI twenty times a second and answers with light, on your PC and in your room. Ambilight follows your screen, Audio follows your sound, everything else is an event of the game.",
+    list: [["Ambilight", "The colours of your screen", "ambilight"], ["Audio", "Moves to your sound", "radio"], ["Wanted level", "Red and blue, faster with every star", "police"], ["Every shot", "A flash, automatic fire as a steady glow", "shots"], ["Explosion", "A flash that cools down to embers", "blast"], ["You are burning", "Flames on every light", "fire"], ["Low health", "A red heartbeat", "low"], ["You are hit, or die", "A red flash, then a slow fade"], ["Rain, wind, snow, lightning", "Drops, gusts and bolts", "storm"], ["Swimming and diving", "Waves from wall to wall", "water"], ["Speed", "The floor as a speedometer"], ["Time of day", "The sky over Leonida"], ["Money", "A golden shimmer"], ["Jason or Lucia", "A colour for each of them"], ["Cops lost", "A green wave"]],
+    works: "Works with your lights", works1: "Two groups: the PC and the room. Use one of them or both.", yourpc: "Your PC", yourroom: "Your room", allhw: "All supported hardware", via: "via OpenRGB", viaicue: "via iCUE", many: "and many more",
+    setup: "Set it up", setup1: "The settings are a page in your browser. The mod brings it along, so it is there while the game runs.",
+    steps: [["Install the mod", "With a mod manager such as Palm, or copy it to the plugins of VISE or ViceHook."], ["Open the settings", "In the game press End, go to About, choose Open settings. Your browser opens."], ["Connect your PC", "Corsair: allow SDK control in iCUE. Other brands: install OpenRGB."], ["Connect your room", "Under Room, choose Philips Hue or Home Assistant, as shown below."]],
+    hue2: "<li>Click <b>Philips Hue</b>, then <b>Search</b></li><li>Press the round button on your bridge. It connects by itself</li>", ha2: "<li>Click <b>Home Assistant</b>, then <b>Find it</b>, or type its address</li><li>Click <b>Sign in with Home Assistant</b> and sign in on its own page. The mod never sees your password</li>",
+    setup2: "Then tick the lights the mod may use, and drag each one to where it is in your room. Test shows every effect at once.",
+    which: "Mod or ViceLights.exe?", which1: "The mod alone is enough. The program is an extra with the same settings.", mod: "The mod alone",
+    mod1: "<li>All effects, on PC and room</li><li>Settings in the browser, <b>while the game runs</b></li><li>Install with a mod manager or by hand</li><li>After a crash of the game, the lamps go back at its next start</li>", exe1: "<li>Settings <b>at any time</b>, in a window of their own</li><li>Try every effect <b>without the game</b>, with a guided tour</li><li>Installs and updates the mod with one click, and gets OpenRGB for you</li><li>After a crash of the game, the lamps go back at once</li>",
+    ha: "Any colour light it knows, such as IKEA, Tuya, WLED or Zigbee", hue: "Straight to the bridge, no cloud", icue: "Keyboards, mice, fans, memory, strips", openrgb: "Nearly every other brand in and on the PC",
+    more: "Which models OpenRGB knows is in its <a href=\"https://openrgb.org/devices.html\">list of devices</a>. Razer also works through Synapse, as an experiment. Brands belong to their owners.",
+    drive: "Sunset drive", dive: "Diving", picture: "Your own picture or video", song: "Your own song", station: "Next station", again: "Again", health: "Health", stars: "Stars",
+    unread: "This file cannot be read by the browser.",
+    about1: "<b>These are the real effects.</b> The mod's own code runs in this page and tells every lamp, key and fan what to show. Lamps get at most nine commands a second here too, as a Hue bridge takes them.",
+    about2: "<b>The room is rendered.</b> The pictures on the screen are ours, not from the game. In the game you choose for each effect whether it plays on the PC, the ceiling, the lamps or the floor.",
+    about3: "<b>Nothing leaves this page.</b> Songs and pictures you open here stay in your browser. The mod works the same way: no account, no telemetry.",
+  },
+  de: {
+    for: "für GTA VI", sound: "Ton", calm: "Keine Blitze", get: "Zur Mod", other: ["EN", "English"], page: "Vice Lights: ausprobieren",
+    none: "Diese Seite braucht WebGL 2, das bietet dieser Browser nicht. Die Filme auf GitHub zeigen dieselben Effekte.",
+    desk: "Schreibtisch", room: "Zimmer", pc: "PC", all: "Alle abspielen", loading: "Das Licht geht an",
+    ambilight: ["Ambilight", "Dein Zimmer nimmt die Farben des Bildschirms an"], radio: ["Audio", "Jedes Licht bewegt sich zu deinem Sound"],
+    police: ["Polizei", "Rot und Blau, mit jedem Stern schneller"], blast: ["Explosionen", "Ein Blitz, dann kühlt die Glut ab"],
+    low: ["Wenig Gesundheit", "Das Zimmer schlägt wie dein Herz"], storm: ["Gewitter", "Regen auf jedem Licht, Blitze im ganzen Zimmer"],
+    water: ["Unter Wasser", "Langsame Wellen von Wand zu Wand"], lost: ["Polizei abgehängt", "Eine grüne Welle zum Durchatmen"],
+    shots: ["Schüsse", "Jeder Schuss blitzt durchs Zimmer"], fire: ["Feuer", "Flammen auf jedem Licht, wenn du brennst"],
+    events: { ambilight: "Dein Bildschirm", radio: "Dein Sound", police: () => `Fahndungslevel ${stars}`, shots: n => `Schuss ${n} abgefeuert`, blast: "Explosion in der Nähe", fire: "Du brennst", low: () => `Gesundheit ${health} %`, storm: "Regen und Blitze", water: "Tauchen" },
+    lamps: "Raumlicht", react: "Ingame-Event → PC-RGB → Raumlicht", react1: "Vice Lights liest zwanzigmal pro Sekunde mit, was in GTA VI passiert, und antwortet mit Licht, am PC und im Raum. Ambilight folgt deinem Bildschirm, Audio deinem Sound, alles andere ist ein Event aus dem Spiel.",
+    list: [["Ambilight", "Die Farben deines Bildschirms", "ambilight"], ["Audio", "Bewegt sich zu deinem Sound", "radio"], ["Fahndungslevel", "Rot und Blau, mit jedem Stern schneller", "police"], ["Jeder Schuss", "Ein Blitz, Dauerfeuer als ruhiges Leuchten", "shots"], ["Explosion", "Ein Blitz, der zu Glut abkühlt", "blast"], ["Du brennst", "Flammen auf jedem Licht", "fire"], ["Wenig Gesundheit", "Ein roter Herzschlag", "low"], ["Treffer und Tod", "Ein roter Blitz, dann langsames Verlöschen"], ["Regen, Wind, Schnee, Gewitter", "Tropfen, Böen und Blitze", "storm"], ["Schwimmen und Tauchen", "Wellen von Wand zu Wand", "water"], ["Tempo", "Der Boden als Tacho"], ["Tageszeit", "Der Himmel über Leonida"], ["Geld", "Ein goldener Schimmer"], ["Jason oder Lucia", "Für beide eine eigene Farbe"], ["Polizei abgehängt", "Eine grüne Welle"]],
+    works: "Läuft mit deinen Lichtern", works1: "Zwei Gruppen: der PC und der Raum. Nimm eine davon oder beide.", yourpc: "Dein PC", yourroom: "Dein Raum", allhw: "Unterstützte Hardware", via: "über OpenRGB", viaicue: "über iCUE", many: "und viele mehr",
+    setup: "Einrichten", setup1: "Die Einstellungen sind eine Seite in deinem Browser. Die Mod bringt sie mit, deshalb ist sie da, solange das Spiel läuft.",
+    steps: [["Mod installieren", "Mit einem Mod-Manager wie Palm, oder von Hand zu den Plugins von VISE oder ViceHook kopieren."], ["Einstellungen öffnen", "Im Spiel Ende drücken, zu Info gehen, Einstellungen öffnen wählen. Dein Browser geht auf."], ["PC verbinden", "Corsair: in iCUE die SDK-Steuerung erlauben. Andere Marken: OpenRGB installieren."], ["Raum verbinden", "Unter Raum Philips Hue oder Home Assistant wählen, wie unten gezeigt."]],
+    hue2: "<li>Klick auf <b>Philips Hue</b>, dann auf <b>Suchen</b></li><li>Drück den runden Knopf auf deiner Bridge. Sie verbindet sich von selbst</li>", ha2: "<li>Klick auf <b>Home Assistant</b>, dann auf <b>Suchen</b>, oder gib die Adresse ein</li><li>Klick auf <b>Bei Home Assistant anmelden</b> und melde dich auf dessen eigener Seite an. Die Mod sieht dein Passwort nie</li>",
+    setup2: "Danach hakst du die Lampen an, die die Mod benutzen darf, und ziehst jede dorthin, wo sie in deinem Zimmer ist. Mit Testen siehst du jeden Effekt sofort.",
+    which: "Mod oder ViceLights.exe?", which1: "Die Mod allein reicht. Das Programm gibt es dazu, mit denselben Einstellungen.", mod: "Nur die Mod",
+    mod1: "<li>Alle Effekte, am PC und im Raum</li><li>Einstellungen im Browser, <b>solange das Spiel läuft</b></li><li>Installieren mit Mod-Manager oder von Hand</li><li>Nach einem Absturz des Spiels sind die Lampen beim nächsten Start wieder wie vorher</li>", exe1: "<li>Einstellungen <b>jederzeit</b>, im eigenen Fenster</li><li>Jeden Effekt <b>ohne Spiel</b> ausprobieren, mit Rundgang</li><li>Installiert und aktualisiert die Mod mit einem Klick und besorgt OpenRGB</li><li>Nach einem Absturz des Spiels sind die Lampen sofort wieder wie vorher</li>",
+    ha: "Jede Farblampe darin, etwa IKEA, Tuya, WLED oder Zigbee", hue: "Direkt zur Bridge, ohne Cloud", icue: "Tastaturen, Mäuse, Lüfter, Speicher, Leisten", openrgb: "Fast alle anderen Marken im und am PC",
+    more: "Welche Modelle OpenRGB kennt, steht in dessen <a href=\"https://openrgb.org/devices.html\">Geräteliste</a>. Razer geht auch über Synapse, als Experiment. Marken gehören ihren Inhabern.",
+    drive: "Fahrt in den Sonnenuntergang", dive: "Tauchen", picture: "Eigenes Bild oder Video", song: "Eigenes Lied", station: "Nächster Sender", again: "Noch einmal", health: "Gesundheit", stars: "Sterne",
+    unread: "Diese Datei kann der Browser nicht lesen.",
+    about1: "<b>Das sind die echten Effekte.</b> Der Code der Mod läuft in dieser Seite und sagt jeder Lampe, jeder Taste und jedem Lüfter, was sie zeigen. Auch hier bekommen die Lampen höchstens neun Befehle pro Sekunde, wie bei einer Hue-Bridge.",
+    about2: "<b>Das Zimmer ist gerendert.</b> Die Bilder auf dem Monitor sind selbst gebaut, nicht aus dem Spiel. Im Spiel wählst du für jeden Effekt, ob er auf dem PC, an der Decke, auf den Lampen oder am Boden läuft.",
+    about3: "<b>Nichts verlässt diese Seite.</b> Lieder und Bilder, die du hier öffnest, bleiben in deinem Browser. Die Mod hält es genauso: kein Konto, keine Telemetrie.",
+  },
+}
+let language = localStorage.getItem("language") ?? (navigator.language.startsWith("de") ? "de" : "en")
+const say = key => WORDS[language][key]
+
+// ---- what can be seen ---------------------------------------------------------------------------------------
+const ALL = "pc, ceiling, lamps, floor"
+// Every effect of the world plays on the PC as well, as the user can choose in the settings
+const BASE = Object.fromEntries("sky water rain lightning fire focus interior cash hit shots".split(" ").map(e => [e + "_at", ALL]))
+Object.assign(BASE, { neon_at: "pc, lamps", radio_at: "pc, lamps", speed_at: "pc, floor", escaped: "false" })
+const HEARING = { sound: "false" }
+const GAME = ["hour", "minute", "wanted", "health", "vehicle", "speed", "radio", "rain", "wind", "swim", "under", "blast", "cash", "shots", "switching", "character", "fire"]
+const own = { picture: null, song: null }
+let stars = 5, health = 18, dive = false, station = 0
+// When the clip fires, in seconds: as in tools/showcase/game.py
+const FIRED = [6, 20, 34, 48, 50, 52, 54, 56, 58, 60, 62, 64].map(f => f / 20)
+const fired = () => FIRED.filter(at => at <= clip("shots").currentTime + 0.01).length
+const SCENES = {
+  ambilight: { clip: () => (own.picture ? "own" : dive ? "water" : "sunset"), game: () => (dive || own.picture ? { hour: 13 } : { hour: 19, minute: 40, vehicle: 1, speed: 96 }), fx: { ambilight: "true", ...HEARING } },
+  radio: { clip: () => "music", game: () => ({ hour: 23, vehicle: 1, speed: 60, radio: [305, 130, 77][station] }), fx: {} },
+  police: { clip: () => "police", game: () => ({ hour: 23, vehicle: 1, speed: 130, wanted: stars }), fx: { escaped: "true", ...HEARING } },
+  blast: { clip: () => "blast", game: at => ({ hour: 23, vehicle: 1, speed: 60, blast: at >= 0.4 ? 1 : 0 }), fx: HEARING, round: 3 },
+  shots: { clip: () => "shots", game: () => ({ hour: 23, shots: fired() }), fx: HEARING, round: 4 },
+  fire: { clip: () => "fire", game: () => ({ hour: 23, fire: 1 }), fx: HEARING },
+  low: { clip: () => "low", game: () => ({ hour: 23, health }), fx: { hit: "false", ...HEARING } },
+  storm: { clip: () => "storm", game: () => ({ hour: 23, rain: 100, wind: 15, vehicle: 1, speed: 70 }), fx: { neon: "false", speed: "false", ...HEARING } },
+  water: { clip: () => "water", game: () => ({ hour: 13, swim: 1, under: 1 }), fx: HEARING },
+}
+// One after the other until somebody chooses: scene, camera, seconds, and what comes before it
+const SHOW = [["ambilight", "desk", 5, () => { dive = false }], ["ambilight", "room", 5, () => { dive = true }], ["radio", "desk", 6], ["radio", "pc", 6], ["shots", "desk", 8], ["fire", "room", 5], ["blast", "room", 6], ["police", "desk", 4, () => { stars = 5 }], ["police", "room", 4], ["low", "desk", 6, () => { health = 18 }], ["storm", "room", 5], ["storm", "pc", 5], ["water", "desk", 7]]
+const EXPOSURE = { desk: 1, room: 1.65, pc: 0.85 }
+// Where the camera looks when nobody moves it, and the part of the way it wanders: across, down
+const HOME = { desk: [0.5, 0.42, 0.10, 0.06], room: [0.40, 0.42, 0.10, 0.08], pc: [0.5, 0.42, 0.04, 0.34] }
+
+let scene = "ambilight", view = "desk", began = 0, playing = true, step = 0, stepped = 0
+let calm = matchMedia("(prefers-reduced-motion: reduce)").matches, still = calm
+
+// ---- the mod ------------------------------------------------------------------------------------------------
+const { instance: { exports: mod } } = await WebAssembly.instantiate(await (await fetch("effects.wasm")).arrayBuffer())
+const LAMPS = 6144, SOUND = LAMPS + 48, PLAY = SOUND + 8192, SCREEN = PLAY + 68, TEXT = SCREEN + 432 // `Shared` in lib.rs
+const at = mod.shared()
+const floats = (from, n) => new Float32Array(mod.memory.buffer, at + from, n)
+function setting(name, value) {
+  const bytes = new TextEncoder().encode(name + value)
+  new Uint8Array(mod.memory.buffer, at + TEXT, bytes.length).set(bytes)
+  if (!mod.set(name.length, bytes.length - name.length)) throw new Error(`no setting ${name}`)
+}
+function settings() {
+  mod.defaults()
+  for (const [name, value] of Object.entries({ ...BASE, ...SCENES[scene].fx, calm: String(calm) })) setting(name, value)
+}
+
+// ---- the pictures -------------------------------------------------------------------------------------------
+const canvas = $("view")
+const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" })
+const able = gl && (gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))
+
+const HEAD = `#version 300 es
+precision highp float; precision highp sampler2D;
+const float LN = ${Math.log1p(TOP * FINE)}; const float FINE = ${FINE}.;
+`
+const WHOLE = HEAD + `out vec2 uv; void main() { uv = vec2(gl_VertexID & 1, gl_VertexID >> 1); gl_Position = vec4(uv * 2. - 1., 0, 1); }`
+const PIECE = HEAD + `layout(location=0) in vec4 to; layout(location=1) in vec4 from; layout(location=2) in vec3 color;
+uniform vec2 size, sheet; out vec2 uv; flat out vec3 c;
+void main() {
+  vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1); c = color; uv = (from.xy + p * from.zw) / sheet;
+  gl_Position = dot(color, vec3(1)) < 1e-4 ? vec4(2, 2, 0, 1) : vec4((to.xy + p * to.zw) / size * 2. - 1., 0, 1);
+}`
+const LIGHT = HEAD + `uniform sampler2D a; in vec2 uv; flat in vec3 c; out vec4 o;
+void main() { o = vec4((exp(texture(a, uv).r * LN) - 1.) / FINE * c, 0); }`
+// What shines by itself: the neon sign, and the game on the monitor. The last pass turns that back into the picture as it is
+const REST = HEAD + `uniform sampler2D still, mask, game; uniform mat3 way; uniform vec2 size; uniform float lit; in vec2 uv; out vec4 o;
+void main() {
+  vec3 v = (exp(texture(still, uv).rgb * LN) - 1.) / FINE;
+  vec3 p = way * vec3(uv * size, 1); vec3 c = pow(texture(game, p.xy / p.z).rgb, vec3(2.2));
+  float top = max(c.r, max(c.g, c.b)) + 1e-6;
+  o = vec4(v + lit * texture(mask, uv).r * c / top * -log(1. - min(top, 1.) * .9) / 1.08, lit * texture(mask, uv).r); // how much of the point is monitor
+}`
+const HALF = HEAD + `uniform sampler2D a; in vec2 uv; out vec4 o; void main() { o = min(texture(a, uv), 12.); }`
+const BLUR = HEAD + `uniform sampler2D a; uniform vec2 along; uniform float wide; in vec2 uv; out vec4 o;
+void main() {
+  vec4 sum = vec4(0); float all = 0.;
+  for (int i = -10; i <= 10; i++) { float k = exp(-.5 * float(i * i) / (wide * wide)); sum += k * texture(a, uv + along * float(i)); all += k; }
+  o = sum / all;
+}`
+const SHOWN = HEAD + `uniform sampler2D a, b1, b2, b3, b4; uniform vec4 part; uniform float exposure; in vec2 uv; out vec4 o;
+void main() {
+  vec2 q = vec2(uv.x, 1. - uv.y), p = part.xy + q * part.zw;
+  vec3 halo = .40 * texture(b1, p).rgb + .30 * texture(b2, p).rgb + .20 * texture(b3, p).rgb + .10 * texture(b4, p).rgb;
+  vec3 v = (texture(a, p).rgb * .86 + halo * .22) * exposure;
+  float top = max(v.r, max(v.g, v.b)) + 1e-6, shown = 1. - exp(-top * 1.25), hot = (1. - exp(-max(0., top - .8) / 5.)) * .46 * (1. - texture(a, p).a);
+  v = v / top * shown; v += (shown - v) * hot;
+  v *= 1. - .30 * pow(clamp(length(vec2(q.x - .5, (q.y - .5) * .9)) * 1.55 - .35, 0., 1.), 1.5);
+  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5;
+  o = vec4(pow(clamp(v, 0., 1.), vec3(1. / 2.2)) + grain / 200., 1);
+}`
+function program(vertex, fragment) {
+  const p = gl.createProgram()
+  for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+    const s = gl.createShader(kind)
+    gl.shaderSource(s, text)
+    gl.compileShader(s)
+    gl.attachShader(p, s)
+  }
+  gl.linkProgram(p)
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getAttachedShaders(p).map(s => gl.getShaderInfoLog(s)).join() + gl.getProgramInfoLog(p))
+  const u = {}
+  for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const { name } = gl.getActiveUniform(p, i); u[name] = gl.getUniformLocation(p, name) }
+  return { p, u }
+}
+function use({ p, u }, textures = {}) {
+  gl.useProgram(p)
+  Object.entries(textures).forEach(([name, t], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u[name], i) })
+  return u
+}
+function texture(source, inside, kind, small = gl.LINEAR) {
+  const t = gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D, t)
+  if (source) gl.texImage2D(gl.TEXTURE_2D, 0, inside, kind, gl.UNSIGNED_BYTE, source)
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, small)
+  for (const wrap of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, wrap, gl.CLAMP_TO_EDGE)
+  return t
+}
+/** Something to draw into, with more room than eight bits for the light. */
+function sheet(w, h) {
+  const t = texture()
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, w, h)
+  const f = gl.createFramebuffer()
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0)
+  return { t, f, w, h }
+}
+function into(target) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target?.f ?? null)
+  gl.viewport(0, 0, target?.w ?? canvas.width, target?.h ?? canvas.height)
+}
+const whole = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+
+/** From a point of the picture to a place on the monitor, 0 to 1, by the monitor's four corners. */
+function way([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
+  const dx1 = x1 - x2, dx2 = x3 - x2, sx = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, sy = y0 - y1 + y2 - y3
+  const d = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / d, h = (dx1 * sy - sx * dy1) / d
+  const [a, b, c, e, f, k] = [x1 - x0 + g * x1, x3 - x0 + h * x3, x0, y1 - y0 + g * y1, y3 - y0 + h * y3, y0]
+  // the other way round, by columns
+  return [f - k * h, k * g - e, e * h - f * g, c * h - b, a - c * g, b * g - a * h, b * k - c * f, c * e - a * k, a * f - b * e]
+}
+
+let sharp = 1 // smaller where the graphics card cannot keep up
+const views = {}
+const bitmap = async path => createImageBitmap(await (await fetch(path)).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" })
+/** The light pictures of one camera. Fetched once. */
+const load = name => (views[name] ??= (async () => {
+  const folder = `data/${name}/`, info = await (await fetch(folder + "view.json")).json()
+  const [glow, mask, ...parts] = await Promise.all([bitmap(folder + "still.jpg"), bitmap(folder + "mask.png"), ...info.sheets.map((_, i) => bitmap(`${folder}${i}.jpg`))])
+  const v = { info, still: texture(glow, gl.RGBA8, gl.RGBA), mask: texture(mask, gl.R8, gl.RED), way: info.screen && way(info.screen) }
+  v.parts = parts.map((image, i) => {
+    const tiles = info.tiles.filter(t => t[0] === i), t = texture(image, gl.R8, gl.RED)
+    const vao = gl.createVertexArray(), places = gl.createBuffer(), colors = gl.createBuffer()
+    gl.bindVertexArray(vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, places)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(tiles.flatMap(t => [...t.slice(6), ...t.slice(2, 6)])), gl.STATIC_DRAW)
+    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0)
+    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16)
+    gl.bindBuffer(gl.ARRAY_BUFFER, colors)
+    gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0)
+    for (const k of [0, 1, 2]) { gl.enableVertexAttribArray(k); gl.vertexAttribDivisor(k, 1) }
+    gl.bindVertexArray(null)
+    image.close()
+    return { t, vao, colors, lights: tiles.map(t => t[1]), values: new Float32Array(tiles.length * 3), size: info.sheets[i] }
+  })
+  glow.close()
+  mask.close()
+  return v
+})())
+
+function canvases(v) {
+  if (v.sharp === sharp) return v.made
+  for (const s of v.made?.all ?? []) { gl.deleteTexture(s.t); gl.deleteFramebuffer(s.f) }
+  const [w, h] = v.info.size.map(s => Math.round(s * sharp)), size = k => [Math.max(1, w >> k), Math.max(1, h >> k)]
+  const light = sheet(w, h), halves = [1, 2, 3, 4, 5].map(k => sheet(...size(k)))
+  // how wide each halo is, at which of the halves it is made, and room for the way there
+  const halos = [[3, 1], [12, 2], [45, 4], [130, 5]].map(([wide, k]) => ({ from: halves[k - 1], wide: wide * w / 1600 / 2 ** k, a: sheet(...size(k)), b: sheet(...size(k)) }))
+  v.sharp = sharp
+  return (v.made = { light, halves, halos, all: [light, ...halves, ...halos.flatMap(x => [x.a, x.b])] })
+}
+
+let programs, game
+/** All the light of one moment. `colors`: three numbers for each light of the view. */
+function paint(v, colors) {
+  const { light, halves, halos } = canvases(v), size = v.info.size
+  into(light)
+  gl.disable(gl.BLEND)
+  let u = use(programs.rest, { still: v.still, mask: v.mask, game })
+  gl.uniformMatrix3fv(u.way, false, v.way ?? [1, 0, 0, 0, 1, 0, 0, 0, 1])
+  gl.uniform2f(u.size, ...size)
+  gl.uniform1f(u.lit, v.way ? 1 : 0)
+  whole()
+  gl.enable(gl.BLEND)
+  gl.blendFunc(gl.ONE, gl.ONE)
+  for (const part of v.parts) {
+    part.lights.forEach((l, i) => { for (let k = 0; k < 3; k++) part.values[i * 3 + k] = colors[l * 3 + k] })
+    u = use(programs.light, { a: part.t })
+    gl.uniform2f(u.size, ...size)
+    gl.uniform2f(u.sheet, ...part.size)
+    gl.bindVertexArray(part.vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, part.colors)
+    gl.bufferData(gl.ARRAY_BUFFER, part.values, gl.DYNAMIC_DRAW)
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, part.lights.length)
+  }
+  gl.bindVertexArray(null)
+  gl.disable(gl.BLEND)
+  halves.forEach((half, i) => { into(half); use(programs.half, { a: (halves[i - 1] ?? light).t }); whole() })
+  for (const { from, wide, a, b } of halos) {
+    for (const [to, source, x, y] of [[a, from, 1 / a.w, 0], [b, a, 0, 1 / a.h]]) {
+      into(to)
+      u = use(programs.blur, { a: source.t })
+      gl.uniform2f(u.along, x, y)
+      gl.uniform1f(u.wide, Math.max(0.4, wide))
+      whole()
+    }
+  }
+}
+
+// ---- the monitor --------------------------------------------------------------------------------------------
+const W = 960, H = 540
+const drawn = Object.assign(document.createElement("canvas"), { width: W, height: H }), pen = drawn.getContext("2d")
+const tiny = Object.assign(document.createElement("canvas"), { width: 64, height: 36 }), eye = tiny.getContext("2d", { willReadFrequently: true })
+const clips = {}
+function clip(name) {
+  return (clips[name] ??= Object.assign(document.createElement("video"), { src: `data/game/${name}.mp4`, muted: true, loop: !SCENES[name]?.round, playsInline: true, preload: "auto" }))
+}
+let bolt = null
+/** A bolt of lightning over the city, another one each time. */
+function strike() {
+  const lines = []
+  const grow = (x, y, wide, steps, lean) => {
+    const line = [[x, y]]
+    for (let k = 0; k < steps; k++) {
+      x += lean + (Math.random() - 0.5) * 40
+      y += 9 + Math.random() * 11
+      line.push([x, y])
+      if (wide > 2 && Math.random() < 0.22) grow(x, y, wide * 0.45, steps * 0.45, Math.random() < 0.5 ? -9 : 9)
+    }
+    lines.push([wide, line])
+  }
+  grow(W * (0.25 + Math.random() * 0.35), -5, 5, 17, Math.random() * 6 - 3)
+  return lines
+}
+function star(x, y, r) {
+  pen.beginPath()
+  for (let k = 0; k < 10; k++) pen.lineTo(x + Math.sin(Math.PI * k / 5) * (k % 2 ? r * 0.44 : r), y - Math.cos(Math.PI * k / 5) * (k % 2 ? r * 0.44 : r))
+  pen.fill()
+}
+/** The picture of the game: a clip, what the scene adds to it, and what a player sees over it. */
+function screen(now, g) {
+  const name = SCENES[scene].clip(), source = name === "own" ? own.picture : clip(name)
+  const w = source.videoWidth || source.naturalWidth, h = source.videoHeight || source.naturalHeight
+  if (w && (source.readyState ?? 4) >= 2) {
+    const k = Math.max(W / w, H / h)
+    pen.drawImage(source, (W - w * k) / 2, (H - h * k) / 2, w * k, h * k)
+  }
+  if (scene === "low") {
+    const beat = 0.5 + 0.5 * Math.sin(2 * Math.PI * 1.1 * now), bad = 1 - Math.max(0, health - 15) / 85 // the same clock as the mod's heart
+    pen.globalCompositeOperation = "saturation"
+    pen.fillStyle = `rgb(128 128 128 / ${0.55 * bad})`
+    pen.fillRect(0, 0, W, H)
+    pen.globalCompositeOperation = "source-over"
+    pen.fillStyle = `rgb(0 0 0 / ${(0.28 - 0.12 * beat) * bad})`
+    pen.fillRect(0, 0, W, H)
+    const red = pen.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, W * 0.6)
+    red.addColorStop(0, "rgb(217 0 5 / 0)")
+    red.addColorStop(1, `rgb(217 0 5 / ${(0.45 + 0.55 * beat) * bad})`)
+    pen.fillStyle = red
+    pen.fillRect(0, 0, W, H)
+  }
+  const since = bolt ? now - bolt.at : 9
+  if (scene === "storm" && since < 0.5) {
+    const k = since < 0.09 ? 1 : since < 0.16 ? 0.35 : Math.max(0, 1 - (since - 0.16) / 0.34) * 0.8
+    pen.globalCompositeOperation = "lighter"
+    const sky = pen.createLinearGradient(0, 0, 0, H)
+    sky.addColorStop(0, `rgb(120 140 190 / ${k})`)
+    sky.addColorStop(1, `rgb(40 50 80 / ${k * 0.6})`)
+    pen.fillStyle = sky
+    pen.fillRect(0, 0, W, H)
+    pen.strokeStyle = `rgb(235 240 255 / ${Math.min(1, k * 1.6)})`
+    pen.shadowColor = "#9db4ff"
+    pen.shadowBlur = 22
+    for (const [wide, line] of bolt.lines) {
+      pen.lineWidth = wide
+      pen.beginPath()
+      line.forEach(p => pen.lineTo(...p))
+      pen.stroke()
+    }
+    pen.shadowBlur = 0
+    pen.globalCompositeOperation = "source-over"
+  }
+  if (name === "own") return
+  pen.shadowColor = "#06030ecc"
+  pen.shadowBlur = 9
+  pen.fillStyle = "#0008"
+  pen.fillRect(34, H - 52, 190, 14)
+  pen.fillStyle = (g.health ?? 100) < 30 ? "#ff283c" : "#78eb96"
+  pen.fillRect(36, H - 50, 186 * Math.max(0.03, (g.health ?? 100) / 100), 10)
+  if (scene === "police" && stars) for (let k = 0; k < 5; k++) { pen.fillStyle = k < stars ? "#fff" : "#fff4"; star(W - 44 - k * 46, 48, 20) }
+  const write = (text, x, y, font, color) => { pen.font = font; pen.fillStyle = color; pen.fillText(text, x, y) }
+  pen.textAlign = "right"
+  if (g.vehicle && scene !== "blast") {
+    write("km/h", W - 40, H - 34, "600 17px Montserrat", "#ffffffd2")
+    write(g.speed + Math.round(2 * Math.sin(now * 2)), W - 92, H - 34, "900 50px Montserrat", "#fff")
+  }
+  if (scene === "shots") {
+    write("/ 90", W - 40, H - 34, "600 17px Montserrat", "#ffffffd2")
+    write(17 - g.shots, W - 82, H - 34, "900 50px Montserrat", "#fff")
+  }
+  if (name === "music") {
+    write(own.song ? "YOUR SONG" : ["COAST FM 98.7", "PALM RADIO 101", "NIGHT WAVE 77"][station], W - 38, 62, "900 27px Montserrat", "#fff")
+    write("now playing", W - 38, 88, "600 17px Montserrat", "#ff78c8")
+  }
+  pen.shadowBlur = 0
+}
+
+// ---- the sound ----------------------------------------------------------------------------------------------
+const RATE = 48000, LOOPS = { sunset: 8, music: 8, police: 8, low: 10, storm: 8, water: 8, fire: 8, blast: 3, shots: 4 }, LEAD = 0.1 // as in demo.py
+const noises = {}
+const decode = data => new OfflineAudioContext(2, RATE, RATE).decodeAudioData(data)
+const noise = name => (noises[name] ??= fetch(`data/sound/${name}.m4a`).then(r => r.arrayBuffer()).then(decode).then(buffer => (noises[name].is = { buffer, long: LOOPS[name], lead: LEAD })))
+const heard = () => (scene === "radio" && own.song) || noise(SCENES[scene].clip() === "own" ? "sunset" : SCENES[scene].clip()).is || noises[SCENES[scene].clip()]?.is
+/** Where the sound is: most run along with the clock, so that a heart beats with the light. */
+const place = (s, now) => (SCENES[scene].round || s === own.song ? now - began : now) % s.long
+let speaker = null, loud = false, voice = null, listened = 0
+function speak(now) {
+  const s = heard()
+  if (!speaker || (voice?.of === s && voice?.round === began)) return
+  if (voice) { voice.gain.gain.setTargetAtTime(0, speaker.currentTime, 0.08); voice.node.stop(speaker.currentTime + 0.6); voice = null }
+  if (!s || !loud) return
+  const node = new AudioBufferSourceNode(speaker, { buffer: s.buffer, loop: true, loopStart: s.lead, loopEnd: s.lead + s.long }), gain = new GainNode(speaker, { gain: 0 })
+  gain.gain.setTargetAtTime(0.9, speaker.currentTime, 0.05)
+  node.connect(gain).connect(speaker.destination)
+  node.start(0, s.lead + place(s, now))
+  voice = { of: s, round: began, node, gain }
+}
+/** What the mod hears since the last time, in its own small pieces. */
+function listen(now) {
+  const s = heard(), piece = 1024 / RATE
+  listened = Math.max(listened, now - 0.25)
+  while (listened < now) {
+    if (scene === "radio" && s) {
+      const from = Math.round((s.lead + place(s, listened)) * RATE)
+      for (const side of [0, 1]) floats(SOUND + side * 4096, 1024).set(s.buffer.getChannelData(Math.min(side, s.buffer.numberOfChannels - 1)).subarray(from, from + 1024))
+      mod.feed(RATE, listened)
+    }
+    listened += piece
+  }
+}
+
+// ---- twenty times a second ------------------------------------------------------------------------------------
+const straight = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2)
+const css = (r, g, b) => `rgb(${[r, g, b].map(v => Math.round(255 * Math.min(1, v) ** (1 / 2.2))).join(" ")})`
+const dots = [...document.querySelectorAll("#chain i")]
+let flashed = false, wired = null
+function light(now, v) {
+  const s = SCENES[scene]
+  if (s.round && now - began > s.round) start(now)
+  const g = { health: 100, cash: 100, ...s.game(now - began) }
+  screen(now, g)
+  gl.bindTexture(gl.TEXTURE_2D, game)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, drawn)
+  gl.generateMipmap(gl.TEXTURE_2D)
+  eye.imageSmoothingQuality = "high"
+  eye.drawImage(drawn, 0, 0, 64, 36)
+  const seen = eye.getImageData(0, 0, 64, 36).data
+  const cells = new Uint8Array(mod.memory.buffer, at + SCREEN, 432)
+  for (let i = 0; i < 432; i++) { // the middle of four by four points, sixteen by nine times
+    const cell = Math.floor(i / 3), x = cell % 16 * 4, y = Math.floor(cell / 16) * 4, k = i % 3
+    let sum = 0
+    for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) sum += seen[((y + b) * 64 + x + a) * 4 + k]
+    cells[i] = sum / 16
+  }
+  new Int32Array(mod.memory.buffer, at + PLAY, 17).set(GAME.map(name => g[name] ?? 0))
+  listen(now)
+  const flash = mod.frame(now) >= 256
+  if (flash && !flashed && scene === "storm") bolt = { at: now, lines: strike() }
+  flashed = flash
+
+  const { lights, grid } = v.info, colors = new Float32Array(lights.length * 3), pc = floats(0, 1536), lamps = floats(LAMPS, 12)
+  const [across, down] = grid, rows = new Float32Array(across * down * 4)
+  for (let y = 0; y < 36; y++) for (let x = 0; x < 64; x++) {
+    const cell = Math.floor(y * down / 36) * across + Math.floor(x * across / 64), from = (y * 64 + x) * 4
+    for (let k = 0; k < 3; k++) rows[cell * 4 + k] += straight[seen[from + k]]
+    rows[cell * 4 + 3]++
+  }
+  let led = 0, cell = 0
+  const bar = Array.from({ length: 24 }, () => [0, 0, 0])
+  lights.forEach(([kind, device, x], i) => {
+    if (device) {
+      for (let k = 0; k < 3; k++) colors[i * 3 + k] = pc[led * 3 + k]
+      if (kind === "keyboard") { const to = bar[Math.min(23, Math.floor(x * 24))]; for (let k = 0; k < 3; k++) to[k] = Math.max(to[k], pc[led * 3 + k]) }
+      led++
+    } else if (kind === "screen") {
+      for (let k = 0; k < 3; k++) colors[i * 3 + k] = rows[cell * 4 + k] / rows[cell * 4 + 3]
+      cell++
+    } else {
+      const lamp = ["sky", "left", "right", "floor"].indexOf(kind)
+      for (let k = 0; k < 3; k++) colors[i * 3 + k] = lamps[lamp * 3 + k]
+    }
+  })
+  paint(v, colors)
+  $("strip").style.backgroundImage = `linear-gradient(90deg, ${bar.map(c => css(...c)).join()})`
+  const event = say("events")[scene], told = typeof event === "function" ? event(g.shots) : event
+  if ($("event").textContent !== told) $("event").textContent = told
+  dots.forEach((dot, i) => { dot.style.background = i ? css(...lamps.subarray(i * 3 - 3, i * 3)) : $("strip").style.backgroundImage })
+  const top = Math.max(lamps[3], lamps[4], lamps[5], 0.02)
+  document.documentElement.style.setProperty("--live", css(lamps[3] / top, lamps[4] / top, lamps[5] / top))
+}
+/** Tells the mod where the lights of the PC are: the same for every camera. */
+function wire(v) {
+  const leds = v.info.lights.filter(l => l[1]), names = [...new Set(leds.map(l => l[1]))]
+  floats(0, leds.length * 3).set(leds.flatMap(l => [l[2], l[3], names.indexOf(l[1])]))
+  mod.place(leds.length)
+}
+
+// ---- the camera ---------------------------------------------------------------------------------------------
+let hand = null, eyeAt = [0.5, 0.5], shown = null, last = -1, before = 0, mean = 16, wait = 90, was = [Infinity, 1]
+function look(v, now, passed) {
+  const [w, h] = v.info.size, shape = canvas.width / canvas.height, [hx, hy, wx, wy] = HOME[shown.name]
+  const near = shown.name === "pc" ? 1 : 0.94
+  const pw = Math.min(w, h * shape) * near, ph = pw / shape
+  const free = hand && now - hand.at < 5
+  const goal = free ? [hand.x, hand.y] : still ? [hx, hy] : [hx + wx * Math.sin(now * 0.23), hy + wy * Math.sin(now * 0.31 - 1)]
+  const k = 1 - Math.exp(-passed * (free ? 3.5 : 1.2))
+  eyeAt = eyeAt.map((from, i) => from + (goal[i] - from) * k)
+  return [(w - pw) * eyeAt[0] / w, (h - ph) * eyeAt[1] / h, pw / w, ph / h]
+}
+$("stage").addEventListener("pointermove", e => {
+  const box = canvas.getBoundingClientRect()
+  hand = { x: (e.clientX - box.left) / box.width, y: Math.min(1, (e.clientY - box.top) / box.height / 0.8), at: 1000 + performance.now() / 1000 }
+})
+
+function tick(ms) {
+  requestAnimationFrame(tick)
+  const now = 1000 + ms / 1000, passed = Math.min(0.1, (ms - before) / 1000)
+  // Too slow for a while: the light is drawn smaller, but only as long as that helps
+  if (ms - before < 400) mean += (ms - before - mean) * 0.04
+  before = ms
+  if (--wait < 0 && mean > 24 && sharp > 0.35) {
+    wait = 90
+    if (mean > was[0] * 0.93) { sharp = was[1]; wait = Infinity } else { was = [mean, sharp]; sharp *= 0.7 }
+  }
+  if (!shown) return
+  const box = canvas.getBoundingClientRect(), dense = Math.min(devicePixelRatio, 1.5) * Math.min(1, sharp * 1.35)
+  const [w, h] = [Math.round(box.width * dense), Math.round(box.height * dense)]
+  if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h]
+  if (playing && now - stepped > SHOW[step][2]) next(now)
+  if (Math.floor(ms / 50) !== last || shown.v.sharp !== sharp) {
+    last = Math.floor(ms / 50)
+    light(now, shown.v)
+    speak(now)
+  }
+  const { made } = shown.v
+  into(null)
+  const u = use(programs.shown, { a: made.light.t, b1: made.halos[0].b.t, b2: made.halos[1].b.t, b3: made.halos[2].b.t, b4: made.halos[3].b.t })
+  gl.uniform4f(u.part, ...look(shown.v, now, passed))
+  gl.uniform1f(u.exposure, EXPOSURE[shown.name])
+  whole()
+}
+
+// ---- choosing -----------------------------------------------------------------------------------------------
+const clock = () => 1000 + performance.now() / 1000
+function start(now = clock()) {
+  began = now
+  const name = SCENES[scene].clip()
+  for (const [other, video] of Object.entries(clips)) if (other !== name) video.pause()
+  const source = name === "own" ? own.picture : clip(name)
+  if (source.play) { if (SCENES[scene].round) source.currentTime = 0; source.play().catch(() => {}) }
+}
+function choose(name, now = clock()) {
+  const same = scene === name
+  scene = name
+  settings()
+  if (!same || SCENES[name].round) start(now); else start(began)
+  words()
+}
+async function turn(name) {
+  view = name
+  words()
+  if (shown?.name === name) return
+  const waiting = load(name)
+  if (shown && !still) { $("stage").classList.add("away"); await new Promise(r => setTimeout(r, 220)) }
+  const v = await waiting
+  if (view !== name) return
+  if (!wired) { wire(v); wired = true }
+  shown = { name, v }
+  eyeAt = HOME[name].slice(0, 2)
+  $("stage").classList.remove("away")
+}
+function next(now, to = (step + 1) % SHOW.length) {
+  step = to
+  stepped = now
+  const [name, camera, , first] = SHOW[step]
+  first?.()
+  choose(name, now)
+  turn(camera)
+}
+/** Somebody takes over. */
+const mine = f => async (...args) => { playing = false; await f(...args); words() }
+
+const tag = (name, more = {}, ...inside) => { const e = Object.assign(document.createElement(name), more); e.append(...inside); return e }
+function button(text, press, on) {
+  const b = tag("button", { textContent: text, onclick: press })
+  if (on !== undefined) b.setAttribute("aria-pressed", on)
+  return b
+}
+function file(text, kinds, open) {
+  const input = tag("input", { type: "file", accept: kinds, hidden: true })
+  const b = button(text, () => input.click())
+  input.onchange = mine(async () => { try { if (input.files[0]) await open(input.files[0]) } catch { $("line").textContent = say("unread"); return new Promise(r => setTimeout(r, 2600)) } })
+  return b
+}
+async function openPicture(f) {
+  const e = document.createElement(f.type.startsWith("video") ? "video" : "img")
+  if (e.play) Object.assign(e, { muted: true, loop: true, playsInline: true })
+  await new Promise((done, failed) => { e.onerror = failed; e.onload = e.onloadeddata = done; e.src = URL.createObjectURL(f) })
+  own.picture = e
+  choose("ambilight")
+}
+async function openSong(f) {
+  const buffer = await decode(await f.arrayBuffer())
+  own.song = { buffer, long: Math.max(1, buffer.duration - 0.05), lead: 0 }
+  start()
+  await hear(true)
+}
+async function hear(on) {
+  loud = on
+  speaker ??= new AudioContext({ sampleRate: RATE })
+  await speaker.resume()
+  if (!on && voice) { voice.gain.gain.setTargetAtTime(0, speaker.currentTime, 0.05); voice.node.stop(speaker.currentTime + 0.4) }
+  voice = null
+}
+const OPTIONS = {
+  ambilight: () => [button(say("drive"), mine(() => { dive = false; own.picture = null; choose("ambilight") }), !dive && !own.picture), button(say("dive"), mine(() => { dive = true; own.picture = null; choose("ambilight") }), dive && !own.picture), file(say("picture"), "image/*,video/*", openPicture)],
+  radio: () => [button(say("station"), mine(() => { station = (station + 1) % 3; own.song = null; choose("radio") })), file(say("song"), "audio/*", openSong)],
+  police: () => [1, 2, 3, 4, 5].map(n => {
+    const b = button("★", mine(() => { stars = stars === n ? 0 : n }))
+    b.className = n <= stars ? "star on" : "star"
+    b.setAttribute("aria-label", `${n} ${say("stars")}`)
+    return b
+  }),
+  blast: () => [button(say("again"), mine(() => start()))],
+  shots: () => [button(say("again"), mine(() => start()))],
+  low: () => [tag("label", {}, say("health"), tag("input", { type: "range", min: 1, max: 100, value: health, oninput: e => { playing = false; health = Number(e.target.value) } }))],
+}
+/** Everything on the page that is written, in the language of the moment. */
+function words() {
+  document.documentElement.lang = language
+  document.title = say("page")
+  document.querySelectorAll("[data-t]").forEach(e => { e.innerHTML = say(e.dataset.t) })
+  $("lang").textContent = say("other")[0]
+  $("lang").setAttribute("aria-label", say("other")[1])
+  $("lang").lang = language === "en" ? "de" : "en"
+  const [title, line] = say(scene === "police" && !stars ? "lost" : scene)
+  if ($("title").textContent !== title) $("title").textContent = title
+  $("line").textContent = line
+  canvas.setAttribute("aria-label", `${title}. ${line}`)
+  $("calm").setAttribute("aria-pressed", calm)
+  $("sound").setAttribute("aria-pressed", loud)
+  $("views").replaceChildren(...["desk", "room", "pc"].map(n => button(say(n), mine(() => turn(n)), n === view)))
+  $("scenes").replaceChildren(button(say("all"), () => { playing = true; next(clock(), 0) }, playing), ...Object.keys(SCENES).map(n => button(say(n)[0], mine(() => choose(n)), !playing && n === scene)))
+  $("events").replaceChildren(...say("list").map(([what, does, name]) => tag("li", {}, name ? button(what, mine(() => { choose(name); scrollTo({ top: 0, behavior: still ? "auto" : "smooth" }) })) : tag("b", { textContent: what }), tag("span", { textContent: does }))))
+  $("steps").replaceChildren(...say("steps").map(([what, how]) => tag("li", {}, tag("b", { textContent: what }), how)))
+  document.querySelectorAll("[data-shot]").forEach(e => { e.src = `setup/connect-${e.dataset.shot}${language === "de" ? "-de" : ""}.webp` })
+  $("options").replaceChildren(...(OPTIONS[scene]?.() ?? []))
+}
+$("sound").onclick = async () => { await hear(!loud); words() }
+$("calm").onclick = () => { calm = !calm; settings(); words() }
+$("lang").onclick = () => { language = language === "en" ? "de" : "en"; localStorage.setItem("language", language); words() }
+for (const [name, icon, under = "via"] of [["Corsair", 1, "viaicue"], ["DualSense", "playstation", "USB, Bluetooth"], ["Razer", 1], ["Logitech", 1], ["ROCCAT", "keyboard"], ["ASUS", 1], ["MSI", 1], ["SteelSeries", 1], ["HyperX", 1], ["NZXT", 1], ["Cooler Master", 1], ["Gigabyte, EVGA, …", 0, "many"]]) {
+  const words = tag("span", { textContent: under })
+  if (WORDS.en[under]) words.dataset.t = under
+  $("brands").append(tag("li", {}, tag("i", {}, icon ? tag("img", { src: `icons/${icon === 1 ? name.toLowerCase().replace(" ", "") : icon}.svg`, alt: "" }) : "+"), tag("b", { textContent: name }), words))
+}
+// On GitHub Pages the address says whose repository this is
+const [user, repository] = [location.hostname.split(".github.io")[0], location.pathname.split("/")[1]]
+$("get").href = location.hostname.endsWith(".github.io") ? `https://github.com/${user}/${repository}` : "https://github.com/corgan2222/vice-lights"
+
+settings()
+words()
+if (able) {
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE)
+  programs = { light: program(PIECE, LIGHT), rest: program(WHOLE, REST), half: program(WHOLE, HALF), blur: program(WHOLE, BLUR), shown: program(WHOLE, SHOWN) }
+  game = texture(drawn, gl.RGBA8, gl.RGBA, gl.LINEAR_MIPMAP_LINEAR)
+  $("title").textContent = say("loading")
+  $("line").textContent = ""
+  await turn("desk")
+  stepped = clock()
+  start()
+  requestAnimationFrame(tick)
+  // The rest while the first scenes play
+  for (const name of ["room", "pc"]) await load(name)
+  Object.keys(LOOPS).forEach(clip)
+} else {
+  $("none").hidden = false
+}
+</script>
+</body>
+</html>

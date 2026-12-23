@@ -1,0 +1,48 @@
+# Every push to main and every pull request: the tests, the plugin and the settings program, kept as an artifact.
+# On main also the draft of the next release: the version of plugin/Cargo.toml, its section of CHANGELOG.md as the
+# notes, and the files. Publishing the draft is all that is left to do by hand.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write # for the draft; a pull request from a fork gets no writable token
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tests
+        shell: pwsh
+        run: |
+          $env:VICE_LIGHTS_HOME = "$env:RUNNER_TEMP\home"
+          cargo test --locked --workspace
+      - name: Build
+        shell: pwsh
+        run: |
+          $env:VICE_LIGHTS_HOME = "$env:RUNNER_TEMP\home" # there is no runner to bring the plugin to
+          ./tools/build.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ViceLights
+          path: |
+            dist/ViceLights-*.zip
+            dist/ViceLights.exe
+          if-no-files-found: error
+      - name: Draft of the release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        shell: pwsh
+        run: ./tools/draft.ps1

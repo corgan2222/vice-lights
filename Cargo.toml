@@ -1,0 +1,10 @@
+[workspace]
+members = ["app", "core", "engine", "plugin"]
+exclude = ["demo"]  # for the browser, built by tools/showcase/demo.sh
+resolver = "3"
+
+[profile.release]
+strip = true
+lto = true
+# Keep unwinding: a panic must end in catch_unwind, not take the game down.
+panic = "unwind"

@@ -1,110 +1,169 @@
 # Vice Lights
 
-Your room and your PC light up with single-player GTA VI: police lights, the sky over Leonida on your
-ceiling, a heartbeat when you are nearly dead.
+**Your PC and your room light up with GTA VI.** Police lights, the sky over Leonida, a heartbeat when you are nearly dead.
 
-**[Deutsche Anleitung](docs/README_DE.md)**
+[Deutsch](docs/README_DE.md) · [Changelog](CHANGELOG.md) · [Video with sound](docs/media/tour.mp4) · **[Try the effects in your browser](https://corgan2222.github.io/vice-lights/)**
 
+<img src="docs/media/header.webp" width="100%" alt="A desk with a PC, a keyboard and lamps that change with the game: ambilight, audio, explosion, police, low health">
 
-## What it does
+<sub>A rendered room. The lamps and the PC show exactly what the mod sends them; the pictures on the screen are our own, not from the game.</sub>
 
-| In the game | PC lights | Room lights |
+## In-game event → PC RGB → room lights
+
+Vice Lights reads what happens in GTA VI twenty times a second and answers with light, in two places:
+
+- **Your PC:** keyboard, mouse, fans, memory, strips, monitor, PS5 controller
+- **Your room:** lamps, light strips, ceiling lights
+
+<img src="docs/media/hardware.webp" width="100%" alt="Your PC: Corsair iCUE, OpenRGB. Your room: Home Assistant, Philips Hue. All supported hardware: Corsair, DualSense, Razer, Logitech, ROCCAT, ASUS, MSI, SteelSeries, HyperX, NZXT, Cooler Master and many more">
+
+- OpenRGB reaches many more brands, such as Gigabyte, ASRock, Lian Li, Thermaltake, EVGA and Wooting: [list of devices](https://openrgb.org/devices.html)
+- Razer also works through Synapse (Razer Chroma), as an experiment
+
+Use only the PC, only the room, or both.
+
+## What you see
+
+**Your screen and your sound**
+
+<table><tr>
+  <td align="center"><img src="docs/media/effect-ambilight.webp" width="380" alt="The room turns from sunset pink to sea blue with the screen"><br><b>Ambilight</b><br><sub>takes the colours of your screen</sub></td>
+  <td align="center"><img src="docs/media/effect-music.webp" width="380" alt="The lights move to the music"><br><b>Audio</b><br><sub>moves to your sound</sub></td>
+</tr></table>
+
+**In-game events**
+
+<table><tr>
+  <td align="center"><img src="docs/media/effect-police.webp" width="240" alt="The room flashes red and blue"><br><b>Police</b><br><sub>faster with every star</sub></td>
+  <td align="center"><img src="docs/media/effect-shots.webp" width="240" alt="The room flashes with every shot"><br><b>Gunfire</b><br><sub>every shot is a flash</sub></td>
+  <td align="center"><img src="docs/media/effect-fire.webp" width="240" alt="Flames move over every light in the room"><br><b>Fire</b><br><sub>when you burn</sub></td>
+</tr></table>
+<table><tr>
+  <td align="center"><img src="docs/media/effect-blast.webp" width="182" alt="The room flashes and glows orange"><br><b>Explosions</b><br><sub>a flash that cools down</sub></td>
+  <td align="center"><img src="docs/media/effect-low.webp" width="182" alt="The room pulses in red"><br><b>Low health</b><br><sub>beats like your heart</sub></td>
+  <td align="center"><img src="docs/media/effect-storm.webp" width="182" alt="Lightning fills a dark blue room"><br><b>Storm</b><br><sub>rain and lightning</sub></td>
+  <td align="center"><img src="docs/media/effect-water.webp" width="182" alt="Slow blue waves run through the room"><br><b>Under water</b><br><sub>waves from wall to wall</sub></td>
+</tr></table>
+
+<img src="docs/media/pc.webp" width="330" align="right" alt="The fans, memory, graphics card and strips of a PC in different effects">
+
+More events:
+
+- **You:** hits, death, money, switching between Jason and Lucia
+- **World:** time of day, neon nights, wind, snow
+- **Driving:** the colours of the radio station, the floor as a speedometer, big jumps, and a warning when the engine gives up
+- **In the air:** sky blue with a parachute, or high up in a helicopter or a plane
+
+Every effect has its own switch, and you choose where it plays: PC, ceiling, lamps, floor.
+
+<br clear="right">
+
+## Set it up
+
+You need Windows and GTA VI on a PC runner with VISE or ViceHook.
+
+### 1. Install the mod
+
+Download the `.zip` from the [latest release](https://github.com/corgan2222/vice-lights/releases/latest).
+
+- With a mod manager such as Palm: give it the `.zip`
+- By hand: copy what is in the `plugins` folder of the `.zip` to the plugins of your loader
+- With `ViceLights.exe`: open it and click **Install** next to your runner
+
+### 2. Open the settings
+
+- Start the game and press **End**. On the page **About**, choose **Open settings**
+- The settings open in your browser, at `http://127.0.0.1:47823`. The page comes from the mod: only this PC can see it, and only while the game runs
+
+### 3. Connect your PC
+
+- **Corsair:** open iCUE and allow SDK control in its settings
+- **Other brands:** install [OpenRGB](https://openrgb.org). The mod finds it and starts it
+- **PS5 controller:** plug it in or pair it, nothing else to do
+
+Under **PC lights** you see every device that was found. **Test** lights up one of them.
+
+<img src="docs/media/connect-pc.webp" width="640" alt="The settings page: the devices of the PC that were found, each with a test button">
+
+### 4. Connect your room
+
+Go to **Room** and choose your way. You need only one of the two.
+
+**Philips Hue**
+
+1. Click **Philips Hue**, then **Search**
+2. Press the round button on your Hue bridge. It connects by itself
+
+<img src="docs/media/connect-hue.webp" width="640" alt="The settings page: a Hue bridge was found, and the page waits for its round button">
+
+**Home Assistant**
+
+1. Click **Home Assistant**, then **Find it**, or type its address, such as `http://homeassistant.local:8123`
+2. Click **Sign in with Home Assistant** and sign in on its own page. The mod never sees your password
+
+<img src="docs/media/connect-ha.webp" width="640" alt="The settings page: the address of Home Assistant and the button to sign in">
+
+**Then, for both**
+
+3. Tick the lights Vice Lights may use. It leaves all others alone
+4. Drag each light to where it is in your room, so that left in the game is left in your room
+
+<img src="docs/media/settings-room.webp" width="640" alt="The settings page: a plan of the room with five lamps around the screen">
+
+**Your progress in Home Assistant.** With the free integration [PS Export Bridge](https://github.com/corgan2222/ha-ps-export-bridge) your 100 % list, wanted level, health, speed and more become sensors there, for dashboards and automations. Vice Lights finds it by itself and asks first: without your yes nothing is sent. If you also play on a PS5, both fill the same sensors
+
+### 5. Try it
+
+Under **Effects**, click **Test** next to an effect. Every change counts at once.
+
+<img src="docs/media/settings-effects.webp" width="640" alt="The settings page: effects with a switch, a test button and the places they play on">
+
+## Mod or ViceLights.exe?
+
+**The mod alone is enough.** It runs inside the game and does all the lights. `ViceLights.exe` is an extra program with the same settings.
+
+| | Mod alone | With ViceLights.exe |
 |---|---|---|
-| Wanted | Left and right swap red and blue, faster with more stars | The two lamps beside the screen; from 3 stars the ceiling, from 5 the floor |
-| Low health | Pulses red | A heartbeat, the room goes dark red |
-| Taking a hit | Amber flash | Amber flash |
-| Cops lost | Green fade | A green wave from the floor to the ceiling |
-| Wasted | Dark red | The room goes out, the ceiling sinks away |
-| Money | | Gold |
-| Time of day, rain, lightning, indoors | | The sky on the ceiling |
-| Night | | Neon: pink on the left, cyan on the right |
-| Driving | | Radio station colours, the floor is the speedometer |
-| Swimming, diving, fire, focus | | Their own looks |
-| Music: the radio in a vehicle, a club | A graphic equalizer across each device | Bass on the floor, the stereo sides on the lamps, treble on the ceiling |
+| All effects on PC and room | yes | yes |
+| Settings | in the browser, while the game runs | in a window of their own, at any time |
+| Try the effects without the game | no | yes, with a guided tour |
+| Install and update | with a mod manager or by hand | one click |
+| Get OpenRGB | you install it | one click |
+| Lamps after a crash of the game | back at the next start of the game | back at once |
 
-Every effect has its own switch. With "Show the room's colours too", the PC's lights follow the room
-instead of only reacting to police, health and hits.
+Take the mod alone if you use a mod manager. Take the program as well if you want to set up everything before you play.
 
-## What you need
+## In the game
 
-- GTA VI on a PC runner with [VISE](https://github.com/letilav0/VISE): VODKA or larp
-- With the small package: [Python](https://www.python.org/downloads/) 3.9 or newer (on Windows, tick
-  "Add python.exe to PATH"). The Windows package "with Python" brings its own.
-- For PC lights: Corsair devices with [iCUE](https://www.corsair.com/icue) on Windows, or
-  [OpenRGB](https://openrgb.org) with its SDK server switched on (Windows and Linux, most brands). A PS5 controller needs neither
-- For room lights: [Home Assistant](https://www.home-assistant.io) with lights that have colour
+<img src="docs/media/menu.webp" width="100%" alt="The menu of Vice Lights with switches for equalizer, ambilight and brightness">
 
-PC lights and room lights are each optional. The mod only reads from the game.
+<sub>The menu as the mod draws it, over a picture of our own.</sub>
 
-## Install
-
-1. Download one of the two packages and extract it, anywhere:
-   - `ViceLights-<version>-windows-with-python.zip`: for Windows, nothing else to install.
-   - `ViceLights-<version>.zip`: small, for Windows and Linux, needs Python on your computer.
-2. **Windows:** double-click `install.cmd`. **Linux:** run `./install.sh`.
-
-That puts the game script into every runner it finds and opens the settings page in your browser. There you:
-
-- see which lights of your PC were found and which can be controlled,
-- sign in to Home Assistant (on Home Assistant's own page; the mod never sees your password), tick the lights
-  the mod may use and give each its place in the room: ceiling, left, right, floor,
-- switch effects on and off, and try everything with the **Tour**, without the game.
-
-Later, start `Vice Lights.cmd` before you play, or switch on **Start with the computer**: the mod then
-waits for the game and needs next to nothing meanwhile. In the game, **F4** pauses and resumes the lights.
+- **End** opens the menu, by keyboard, mouse or controller. You can choose another key
+- **Ambilight** and **Equalizer** (audio) are switched on and off here
 
 ## Good to know
 
-- Before the mod touches a room light, Home Assistant remembers how it was. The lights go back when you
-  stop playing, quit the mod or switch it off, and after a crash at the next start.
-- **No flashes** turns every flash into a slow fade, for people who are sensitive to flashing light.
-- Sound mode listens to what your computer plays, only while the radio is on in a vehicle or you are indoors.
-  Each moment of sound becomes a few numbers for the lights and is dropped; nothing is recorded.
-  The equalizer has one switch for the PC and one for the room.
-- The ambilight reads coarse colours from the edges of the screen you choose, about five times a second, only
-  while it is switched on and the game runs. Nothing is kept. It needs Windows, and a game that runs in a
-  window or borderless.
-- A PS5 controller shows the bass on its light bar and the music on its five small lights. When nothing
-  happens it is blue. On Linux the controller must be writable for you, which Steam's udev rules arrange.
-- A room light you switch off while you play stays off until the next game.
-- The settings page runs on your computer only (`127.0.0.1`). Settings are in one file:
-  `%APPDATA%\ViceLights\config.json` on Windows, `~/.config/vice-lights/config.json` on Linux. It holds the
-  sign-in for Home Assistant; **Sign out** removes it there and here.
-- The mod sends nothing to the internet. It talks to the game's folder, iCUE, OpenRGB and your Home Assistant.
-- Devices that are listed as "found, but not controllable yet" have lights, but neither iCUE nor OpenRGB
-  reaches them right now. The page says what to start.
+- Your lamps go back to how they were when you stop playing, and while the pause menu is open
+- **No flashes** swaps every flash for a slow fade or nothing at all
+- Only reads from the game, contains no game files
+- No account, no telemetry. Sound and screen are never recorded
+- Programs that fight over the lights, such as Synapse or G HUB, are closed only if you say yes, and started again afterwards
 
-## Troubleshooting
+## Something does not light up?
 
-| Problem | Try |
-|---|---|
-| "Waiting for the game" although you play | Check `vise.log` beside the runner's `.exe` for lines starting with `vice-lights`. If there are none, VISE is not loading the script: press **Install** on the settings page again. |
-| No Corsair device is listed | Open iCUE and allow SDK control in its settings. Run iCUE and Vice Lights the same way: both normally, or both as administrator. |
-| A device of another brand is not controlled | Install OpenRGB, start it, switch on its SDK server, then press **Look again**. |
-| "Home Assistant refused the sign-in" | Sign out and in again. With a token: make a new long-lived token in your Home Assistant profile. |
-| The lights stay as the game left them | Start Vice Lights once: it puts them back. |
+- **Corsair:** open iCUE and allow SDK control in its settings
+- **Other brands:** install OpenRGB. The mod finds and starts it; if not, start it with its SDK server switched on
+- **Lamps stay as a crash left them:** start the game again or open `ViceLights.exe` once
+- **The browser does not open:** type the address that the menu shows
 
-## For developers
+## Build it
 
-```
-game/vice-lights.luau    the VISE script: publishes 17 values through vise.storage
-vice_lights/game.py      finds runners, installs the script, reads its values
-vice_lights/effects.py   values -> colours; knows no hardware
-vice_lights/devices.py   iCUE, OpenRGB, PS5 controller, USB detection
-vice_lights/ha.py        Home Assistant: sign-in, lights, sending
-vice_lights/web.py       the settings page's server
-```
+- `cargo test --workspace` runs the tests
+- `pwsh tools/build.ps1` builds everything into `dist`
 
-Tests: `python -m unittest discover -s tests -t .` and `python -m vice_lights --check`. The game script's
-tests run with VISE's offline tester: `vise-mod-test game --tests tests`.
+## Credits
 
-## Credits and licence
-
-[MIT](LICENSE). Grown out of [Keyboard RGB for GTA VI](https://github.com/KrcBulve/gta-vi-keyboard-rgb) by
-KrcBulve, whose police, health and hit effects for Corsair keyboards are still in here.
-
-The Windows package "with Python" contains Python (PSF licence, `python/LICENSE.txt`) and Corsair's
-`cuesdk` (MIT, its licence is beside it).
-
-Not affiliated with Corsair, OpenRGB, Home Assistant, VISE, Rockstar Games or Take-Two Interactive.
-Contains no game files.
+- [MIT](LICENSE). Grown out of [Keyboard RGB for GTA VI](https://github.com/KrcBulve/gta-vi-keyboard-rgb) by KrcBulve
+- Contains Corsair's iCUE SDK (MIT). Icons from [Simple Icons](https://simpleicons.org) (CC0). The logos of Home Assistant, Philips Hue, iCUE and OpenRGB belong to their owners
+- Brands belong to their owners. Not affiliated with any of them, nor with Rockstar Games or Take-Two Interactive
