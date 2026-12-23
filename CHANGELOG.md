@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.34
+
+- New: with PS Export Bridge 0.11.0 or newer your PC is a device of its own in Home Assistant, and the dashboard cards made for the PS5 show it as they are: choose "PC" as the device. For that the mod also sends the frame rate, the processor's load, the free space, the names of processor and graphics card and how long the PC has been on, and with an NVIDIA card its temperature, clock, power and fan. As before only to your own Home Assistant, and only after your yes.
+
 ## 0.9.33
 
 - New: your game's values in Home Assistant, through the integration PS Export Bridge 0.10.0 or newer: progress on the 100 % list, play time and money, and while you play wanted level, health, speed, weather and more. After the sign-in the mod looks whether the integration is there and asks once. Without a yes nothing is sent. If you also play on a PS5, both fill the same sensors. The switch is on the page "Room".

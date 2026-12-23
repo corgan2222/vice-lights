@@ -192,6 +192,14 @@ pub fn installed() -> Vec<PathBuf> {
     found
 }
 
+/// As its maker calls it.
+pub fn processor_name() -> Option<String> {
+    let key = open_key(HKEY_LOCAL_MACHINE, "HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0", KEY_WOW64_64KEY)?;
+    let text = registry_text(key, &HSTRING::from("ProcessorNameString"));
+    let _ = unsafe { RegCloseKey(key) };
+    text.map(|t| t.trim().into())
+}
+
 /// Where Windows starts a program from when only its name is typed.
 pub fn app_path(program: &str) -> Option<PathBuf> {
     [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE].into_iter().find_map(|root| {

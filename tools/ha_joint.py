@@ -81,6 +81,12 @@ async def test_from_the_question_to_the_sensors(hass, hass_client, hass_access_t
         def state(name: str, domain: str = "sensor") -> str:
             return hass.states.get(f"{domain}.ps_export_bridge_gta6_{name}").state
 
+        def pc(name: str, domain: str = "sensor") -> str:
+            return hass.states.get(f"{domain}.ps_export_bridge_pc_{name}").state
+
+        assert (pc("game_running", "binary_sensor"), pc("game")) == ("on", "Grand Theft Auto VI")  # what the cards look for
+        assert float(pc("uptime")) > 0 and float(pc("free_space")) > 0  # load and frame rate come with the second word
+
         assert (state("overall"), state("weapons"), state("stunts")) == ("12.12", "14.0", "36.0")
         assert (state("playing_on"), state("wanted"), state("character"), state("speed")) == ("pc", "3", "lucia", "120")
         assert (state("in_vehicle", "binary_sensor"), state("paused", "binary_sensor")) == ("on", "off")

@@ -1,5 +1,5 @@
 //! The game's values in Home Assistant, for those who said yes: the integration PS Export Bridge there makes
-//! sensors of them. Sent with the sign-in the lights use, and to nobody else.
+//! sensors of them, and of what the PC says about itself. Sent with the sign-in the lights use, and to nobody else.
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -11,6 +11,7 @@ use vice_lights_core::progress::Progress;
 use crate::audio::Switch;
 use crate::config::Store;
 use crate::ha::Account;
+use crate::machine::Machine;
 
 /// What only drifts, such as the speed, is sent this often; a new wanted level or the like at once.
 const DRIFT: Duration = Duration::from_secs(5);
@@ -101,6 +102,7 @@ impl Drop for Share {
 
 fn run(switch: &Switch, store: &Store, account: &Account, now: &dyn Fn() -> Now, note: &dyn Fn(String)) {
     let mut sent: Option<Sent> = None;
+    let mut machine = None;
     let mut problem = String::new();
     loop {
         let stopped = switch.stopped();
@@ -119,7 +121,8 @@ fn run(switch: &Switch, store: &Store, account: &Account, now: &dyn Fn() -> Now,
                 });
                 due.then(|| {
                     let figures: Map<String, Value> = progress.iter().map(|(name, v)| (format!("gta6_{name}"), ((v * 100.0).round() / 100.0).into())).collect();
-                    let said = account.share(&json!({"state": if game.paused { "paused" } else { "playing" }, "progress": figures, "live": live}));
+                    let pc = machine.get_or_insert_with(Machine::open).values();
+                    let said = account.share(&json!({"state": if game.paused { "paused" } else { "playing" }, "progress": figures, "live": live, "machine": pc}));
                     sent = Some(Sent { at: Instant::now(), urgent, live, progress });
                     said
                 })
