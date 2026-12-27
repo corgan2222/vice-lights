@@ -1,6 +1,6 @@
 [package]
 name = "vice-lights-engine"
-version = "0.9.34"
+version = "0.9.35"
 edition = "2024"
 license = "MIT"
 description = "Drives the lights: devices, sound, screen, Home Assistant and the settings file"

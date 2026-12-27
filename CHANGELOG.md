@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.35
+
+- "Cash" in Home Assistant shows the money you carry. It was always 20000 ([#9](https://github.com/corgan2222/vice-lights/issues/9)).
+- The effect "Money" now comes when your wallet grows. It read the same wrong number and missed it.
+- ViceLights.exe finds Vodka Continued by itself and keeps the mod there up to date.
+
 ## 0.9.34
 
 - New: with PS Export Bridge 0.11.0 or newer your PC is a device of its own in Home Assistant, and the dashboard cards made for the PS5 show it as they are: choose "PC" as the device. For that the mod also sends the frame rate, the processor's load, the free space, the names of processor and graphics card and how long the PC has been on, and with an NVIDIA card its temperature, clock, power and fan. As before only to your own Home Assistant, and only after your yes.
