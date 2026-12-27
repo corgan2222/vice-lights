@@ -59,10 +59,13 @@ extern "C" fn invoke(_: *mut c_void, hash: u64, c: *mut NativeCall) -> i32 {
         "VI_GET_PLAYER_CHARACTER_HASH" => (1, None),
         "IS_EXPLOSION_IN_SPHERE" => (4, None),
         "GET_ENTITY_COORDS" => (3, Some(PED)),
-        "GET_ENTITY_SPEED" | "IS_VEHICLE_SIREN_ON" => (2, Some(CAR)),
+        "GET_ENTITY_SPEED" | "IS_VEHICLE_SIREN_ON" | "IS_ENTITY_IN_AIR" | "GET_VEHICLE_ENGINE_HEALTH" => (2, Some(CAR)),
+        "GET_ENTITY_HEIGHT_ABOVE_GROUND" => (3, Some(CAR)),
+        "STAT_ID_GET_FLOAT" | "STAT_ID_GET_INT" => (2, None),
+        "DISABLE_CONTROL_ACTION" => (3, None),
         "GET_ENTITY_MAX_HEALTH" | "GET_VEHICLE_PED_IS_USING" | "IS_SPECIAL_ABILITY_ACTIVE" => (3, Some(PED)),
         "IS_PED_IN_ANY_VEHICLE" => (5, Some(PED)),
-        "_INVENTORY_GET_ITEM_QUANTITY_IN_PATHSET" => (3, None),
+        "_INVENTORY_GET_ITEM_QUANTITY_WITH_ITEMID" => (3, None),
         _ => (2, Some(PED)),
     };
     assert_eq!(args.len(), cells, "{name}");
@@ -71,7 +74,6 @@ extern "C" fn invoke(_: *mut c_void, hash: u64, c: *mut NativeCall) -> i32 {
     match name.as_str() {
         "PLAYER_PED_ID" => c.returns[..2].copy_from_slice(&PED),
         "GET_VEHICLE_PED_IS_USING" => c.returns[..2].copy_from_slice(&CAR),
-        "_INVENTORY_GET_ITEM_QUANTITY_IN_PATHSET" => c.returns[0] = value,
         // Rubbish above the 32 bits, as a real cell may hold
         _ => c.returns[0] = 0xDEAD_0000_0000_0000 | value,
     }
@@ -100,7 +102,7 @@ fn table(id: usize) -> Host {
 fn play(title: &str, seconds: f64, changes: &[(&'static str, u64)]) {
     println!("--- {title}, {seconds} s");
     let quiet = [("GET_ENTITY_HEALTH", 200), ("GET_ENTITY_MAX_HEALTH", 200), ("GET_CLOCK_HOURS", 12),
-        ("_INVENTORY_GET_INVENTORY_ID_FROM_PED", 9), ("_INVENTORY_GET_ITEM_QUANTITY_IN_PATHSET", 5_000_000_000)];
+        ("_INVENTORY_GET_INVENTORY_ID_FROM_PED", 9), ("_INVENTORY_GET_ITEM_QUANTITY_WITH_ITEMID", 3_128)];
     *WORLD.lock().unwrap() = changes.iter().copied().chain(quiet).collect();
     let (start, mut slowest) = (Instant::now(), Duration::ZERO);
     while start.elapsed().as_secs_f64() < seconds {

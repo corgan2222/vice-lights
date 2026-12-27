@@ -4,9 +4,9 @@ use vice_lights_core::game::Game;
 use crate::vicehook::Event;
 use crate::vise::Host;
 
-/// The purse in the player's inventory: the item and the place it lies in.
+/// The money in the player's inventory. Its count is what is in the purse. The quantity in a pathset
+/// (0x96F2DE61), which VISE's helpers ask for, is always 20000, whatever the purse holds.
 const CASH: u64 = 0x7C40_7083;
-const WALLET: u64 = 0x96F2_DE61;
 
 macro_rules! natives {
     ($($field:ident: $name:literal,)*) => {
@@ -62,7 +62,7 @@ natives! {
     fading: "CAM::IS_SCREEN_FADING_OUT",
     switching: "STREAMING::IS_PLAYER_SWITCH_IN_PROGRESS",
     character: "PLAYER::VI_GET_PLAYER_CHARACTER_HASH",
-    amount: "INVENTORY::_INVENTORY_GET_ITEM_QUANTITY_IN_PATHSET",
+    amount: "INVENTORY::_INVENTORY_GET_ITEM_QUANTITY_WITH_ITEMID",
 }
 
 /// ViceHook and VISE do not call all of the game's functions the same.
@@ -71,6 +71,7 @@ fn other_name(name: &str) -> Option<&'static str> {
         "CAM::IS_SCREEN_FADED_OUT" => "CAMERA::IS_SCREEN_FADED_OUT",
         "CAM::IS_SCREEN_FADING_OUT" => "CAMERA::IS_SCREEN_FADING_OUT",
         "PLAYER::VI_GET_PLAYER_CHARACTER_HASH" => "PLAYER::_GET_PLAYER_CHARACTER_HASH",
+        "INVENTORY::_INVENTORY_GET_ITEM_QUANTITY_WITH_ITEMID" => "INVENTORY::_INVENTORY_GET_INVENTORY_ITEM_COUNT_WITH_ITEMID",
         _ => return None,
     })
 }
@@ -275,7 +276,7 @@ impl Reader {
             Part::Purse => {
                 g.cash = match int(n.inventory, &ped) {
                     -1 | 0 => -1,
-                    id => call(n.amount, &[id as i32 as u32 as u64, CASH, WALLET]).map_or(-1, |r| r[0] as i64),
+                    id => int(n.amount, &[id as i32 as u32 as u64, CASH, 1]),
                 }
             }
             Part::Sky => {

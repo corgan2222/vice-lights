@@ -28,7 +28,7 @@ fn runner(path: &Path) -> Option<Runner> {
     [path.to_path_buf(), path.join("bin")].into_iter().find_map(|folder| {
         let (vise, hook) = (folder.join("vise_core.dll").is_file(), folder.join("mods/ViceHook.dll").is_file());
         let target = folder.join(if vise { "plugins" } else { "mods" });
-        let name = [("vodka.exe", "VODKA"), ("larp.exe", "larp")].into_iter().find(|n| folder.join(n.0).is_file()).map_or("GTA VI", |n| n.1);
+        let name = [("vodka.exe", "VODKA"), ("vodka-continued.exe", "Vodka Continued"), ("larp.exe", "larp")].into_iter().find(|n| folder.join(n.0).is_file()).map_or("GTA VI", |n| n.1);
         (vise || hook).then_some(Runner { folder, name, target })
     })
 }
@@ -37,7 +37,7 @@ fn runner(path: &Path) -> Option<Runner> {
 fn candidates(data: &Value) -> Vec<PathBuf> {
     let mut places: Vec<PathBuf> = texts(&data["game_folders"]).map(PathBuf::from).collect();
     if let Some(local) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) {
-        places.extend(["VODKA", "CNF-Larp-Community", "larp", "victory"].map(|d| local.join(d)));
+        places.extend(["VODKA", "vodka-continued", "CNF-Larp-Community", "larp", "victory"].map(|d| local.join(d)));
         let sources = fs::read_dir(local.join("AmericasLauncher/sources"));
         places.extend(sources.into_iter().flatten().flatten().map(|d| d.path().join("target/release")));
     }
