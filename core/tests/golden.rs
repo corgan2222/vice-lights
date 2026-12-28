@@ -540,3 +540,38 @@ fn what_happens_to_the_vehicle_shows() {
         assert_eq!(after(8, Game { height: 80, ..drive }, screen), after(8, drive, screen)); // a boat over deep water
     }
 }
+
+#[test]
+fn only_a_gain_of_ones_own_is_money() {
+    use vice_lights_core::{effects::Alerts, game::Game, settings::Settings};
+    let fx = Settings::default();
+    let shows = |steps: &[(f64, Game)]| {
+        let (mut alerts, mut t, mut seen) = (Alerts::default(), 0.0, false);
+        for (seconds, game) in steps {
+            let end = t + seconds;
+            while t < end {
+                seen |= alerts.update(game, t, &fx) == "money";
+                t += 0.05;
+            }
+        }
+        seen
+    };
+    let has = |character, cash| Game { character, cash, ..Game::NOON };
+    const JASON: i64 = 0x072B_3FF4;
+    const LUCIA: i64 = 0xD058_819F;
+    // loaded: nothing at first, or not known, then what is in the wallet
+    assert!(!shows(&[(3.0, has(JASON, 0)), (3.0, has(JASON, 3128))]));
+    assert!(!shows(&[(3.0, has(JASON, -1)), (3.0, has(JASON, 3128))]));
+    assert!(!shows(&[(20.0, Game { black: true, ..has(JASON, 0) }), (3.0, has(JASON, 3128))]));
+    // Lucia's wallet comes late
+    for late in [0.4, 2.0, 4.0] {
+        assert!(!shows(&[(3.0, has(JASON, 500)), (late, has(LUCIA, 500)), (4.0, has(LUCIA, 9000))]));
+        assert!(!shows(&[(3.0, has(JASON, 500)), (late, has(LUCIA, 0)), (4.0, has(LUCIA, 9000))]));
+    }
+    // gains: soon after the start, from nothing, after a switch, and when a mission ends in black
+    assert!(shows(&[(1.0, has(JASON, 500)), (1.0, has(JASON, 510))]));
+    assert!(shows(&[(6.0, has(JASON, 0)), (1.0, has(JASON, 10))]));
+    assert!(shows(&[(3.0, has(JASON, 500)), (7.0, has(LUCIA, 9000)), (1.0, has(LUCIA, 9001))]));
+    assert!(shows(&[(3.0, has(JASON, 500)), (2.0, Game { black: true, ..has(JASON, 500) }), (1.0, has(JASON, 900))]));
+    assert!(!shows(&[(3.0, has(JASON, 500)), (3.0, has(JASON, 400))]));
+}
