@@ -38,6 +38,8 @@ const SHOOTING: f64 = 0.5;
 const RAPID_FIRE: f64 = 0.4;
 const STEADY: f64 = 0.6;
 const MUZZLE: Rgb = [255, 225, 170];
+/// How long the wallet must have been the player's before more in it is a gain.
+const COUNTED_AFTER: f64 = 4.0;
 /// How long the new character's colour shows, and the longest a change is shown on its way.
 const ARRIVE_SECONDS: f64 = 2.5;
 const SWITCH_SECONDS: f64 = 20.0;
@@ -284,6 +286,8 @@ pub struct Alerts {
     blast: bool,
     who: i64,
     changed_at: f64,
+    /// Until then the wallet may show more without a gain: it is somebody else's, or was not there yet.
+    counted_from: f64,
     /// Since when the change is under way.
     switch_from: Option<f64>,
     switching: bool,
@@ -300,7 +304,7 @@ impl Default for Alerts {
         Self {
             prev: Game::NONE, peak: 0, hit_at: never, escaped_at: never, dead_at: never, cash_at: never, money: None,
             phase: 0.0, last_t: None, dead: false, low: false, stars: 0, hit: false, hit_room: false, escaped: false, got_cash: false,
-            flashed: never, shot_at: never, fired_at: never, firing: false, shot: false, muzzle: (0.0, 0.0), shooting: false, shot_room: false, blast_at: never, blast: false, who: -1, changed_at: never, switch_from: None, switching: false, arrived: false, air_from: None, jump: None,
+            flashed: never, shot_at: never, fired_at: never, firing: false, shot: false, muzzle: (0.0, 0.0), shooting: false, shot_room: false, blast_at: never, blast: false, who: -1, changed_at: never, counted_from: never, switch_from: None, switching: false, arrived: false, air_from: None, jump: None,
         }
     }
 }
@@ -363,8 +367,12 @@ impl Alerts {
         if ratio == Some(0.0) && self.health(&prev) != Some(0.0) {
             self.dead_at = t;
         }
+        // The game counts nothing, or still the other one's, for a moment after loading and after a switch
+        if g.switching || other || g.cash == 0 && (self.money != Some(0) || g.black) {
+            self.counted_from = t + COUNTED_AFTER;
+        }
         if g.cash >= 0 {
-            if !other && self.money.is_some_and(|had| g.cash > had) {
+            if t >= self.counted_from && self.money.is_some_and(|had| g.cash > had) {
                 self.cash_at = t;
             }
             self.money = Some(g.cash);
